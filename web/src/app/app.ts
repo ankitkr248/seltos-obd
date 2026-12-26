@@ -2,6 +2,7 @@
 import type { LogEntry } from '../elm/ElmClient';
 import type { SetupResult } from '../elm/init';
 import type { CompatibilityReport } from '../obd/compatibility';
+import { recordTripInDaily } from '../data/daily';
 import { learnRatios } from '../obd/gear';
 import { ObdSession, type SessionStatus } from '../obd/session';
 import type { ScenarioId } from '../transport/simScenarios';
@@ -10,6 +11,7 @@ import type { Transport } from '../transport/Transport';
 import { requestAdapterPort, WebSerialTransport } from '../transport/WebSerial';
 import { loadSettings, saveSettings, type Settings } from '../trip/settings';
 import { storage } from '../trip/storage';
+import type { TripRecord } from '../trip/tripRecorder';
 import { EMPTY_LIVE, LiveTracker, type LiveState } from './live';
 import { record, recordError } from './logbook';
 import { Store } from './store';
@@ -57,13 +59,20 @@ const warnStorage = (err: unknown) => {
   recordError('storage', err);
 };
 
+/** Simulator drives are kept, but marked, so they never pass for the car's own trips. */
+const tagSimulated = (t: TripRecord): TripRecord => (sessionStore.get().simulator ? { ...t, simulated: true } : t);
+
 export const tracker = new LiveTracker(
   settingsStore.get,
   {
-    onTripStart: (t) => void storage.saveTrip(t).then(bump, warnStorage),
+    onTripStart: (t) => void storage.saveTrip(tagSimulated(t)).then(bump, warnStorage),
     onSamples: (rows) => void storage.addSamples(rows).catch(warnStorage),
-    onTripEnd: (t, obs) => {
-      void storage.saveTrip(t).then(bump, warnStorage);
+    onTripEnd: (raw, obs) => {
+      const t = tagSimulated(raw);
+      void storage
+        .saveTrip(t)
+        .then(() => recordTripInDaily(t, settingsStore.get().cityHighwayKmh))
+        .then(bump, warnStorage);
       updateSettings((s) => {
         const observations = [...s.gearObservations, ...obs].slice(-3000);
         return {
@@ -79,6 +88,12 @@ export const tracker = new LiveTracker(
   },
   (s) => liveStore.set(s),
 );
+
+// The recorder splits city and highway time with the limit from Settings.
+tracker.recorder.cityHighwayKmh = settingsStore.get().cityHighwayKmh;
+settingsStore.subscribe(() => {
+  tracker.recorder.cityHighwayKmh = settingsStore.get().cityHighwayKmh;
+});
 
 session.on('status', (status, detail) => {
   record('status', detail ? `${status}: ${detail}` : status);

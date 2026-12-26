@@ -30,8 +30,35 @@ export interface FaultRecord extends FaultSnapshot {
   id?: number;
 }
 
+/** Service reminder (DASHBOARD_PLAN section 4). Intervals come from the owner's manual, not pre-filled. */
+export interface ReminderRecord {
+  id: string;
+  name: string;
+  everyKm: number | null;
+  everyMonths: number | null;
+  lastDoneDate: string;
+  /** App-recorded total distance (Settings.distanceTotalKm) when it was last done. */
+  lastDoneKm: number;
+  notes?: string;
+}
+
+/** One local day of driving (DASHBOARD_PLAN section 6). Updated when a trip ends. */
+export interface DailyRecord {
+  date: string;
+  distanceKm: number;
+  fuelL: number;
+  driveS: number;
+  cityS: number;
+  highwayS: number;
+  idleS: number;
+  coastS: number;
+  harshBrakes: number;
+  harshAccels: number;
+  tripIds: number[];
+}
+
 const DB_NAME = 'seltos-obd';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -57,6 +84,11 @@ function openDb(): Promise<IDBDatabase> {
       }
       // Version 2: the diagnostic log (app/logbook.ts). Keys go up in time order.
       if (event.oldVersion < 2) db.createObjectStore('logs', { autoIncrement: true });
+      // Version 3: dashboard. Daily summaries and service reminders.
+      if (event.oldVersion < 3) {
+        db.createObjectStore('daily', { keyPath: 'date' });
+        db.createObjectStore('reminders', { keyPath: 'id' });
+      }
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -205,5 +237,46 @@ export const storage = {
     const tx = db.transaction('logs', 'readwrite');
     tx.objectStore('logs').clear();
     await done(tx);
+  },
+
+  listDaily: () => getAll<DailyRecord>('daily'),
+  async putDaily(rows: DailyRecord[]): Promise<void> {
+    const db = await openDb();
+    const tx = db.transaction('daily', 'readwrite');
+    for (const r of rows) tx.objectStore('daily').put(r);
+    await done(tx);
+  },
+  async getDaily(date: string): Promise<DailyRecord | undefined> {
+    const db = await openDb();
+    return result(db.transaction('daily').objectStore('daily').get(date) as IDBRequest<DailyRecord | undefined>);
+  },
+
+  listReminders: () => getAll<ReminderRecord>('reminders'),
+  saveReminder: (r: ReminderRecord) => put('reminders', r),
+  async deleteReminder(id: string): Promise<void> {
+    const db = await openDb();
+    const tx = db.transaction('reminders', 'readwrite');
+    tx.objectStore('reminders').delete(id);
+    await done(tx);
+  },
+
+  async deleteRefuel(id: number): Promise<void> {
+    const db = await openDb();
+    const tx = db.transaction('refuels', 'readwrite');
+    tx.objectStore('refuels').delete(id);
+    await done(tx);
+  },
+
+  /** Removes the whole database (Settings, Delete all). */
+  async deleteEverything(): Promise<void> {
+    const db = await openDb().catch(() => null);
+    db?.close();
+    dbPromise = null;
+    await new Promise<void>((resolve, reject) => {
+      const req = indexedDB.deleteDatabase(DB_NAME);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => resolve();
+    });
   },
 };

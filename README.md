@@ -1,12 +1,12 @@
 # Seltos OBD
 
 Read-only OBD-II dashboard for a Kia Seltos 2026 1.5 petrol 6MT through an ELM327 Bluetooth Classic adapter.
-See [PLAN.md](PLAN.md) for the full plan.
+See [PLAN.md](PLAN.md) for the adapter, data and trips, and [DASHBOARD_PLAN.md](DASHBOARD_PLAN.md) for the dashboard.
 
 | Folder | What | Status |
 |---|---|---|
 | `shared/` | PID list, fault code text, Seltos settings, test vectors used by both apps | Done |
-| `web/` | Website (TypeScript, React, Vite) with a simulated Seltos | Phases 1 and 2 built |
+| `web/` | Website (TypeScript, React, Vite) with a simulated Seltos | Phases 1 and 2, dashboard D1 to D4 built |
 | `android/` | Kotlin + Jetpack Compose app | Waiting on the in-car gate (PLAN section 2) |
 
 ## Website
@@ -41,10 +41,20 @@ npm run lint
 | `elm/` | `ElmClient` (one command at a time, `>` prompt, timeouts), `init` (setup sequence), `parser`, `commands` (allow-list) |
 | `obd/` | `decode`, `dtc`, `queries`, `scheduler` (fast/medium/slow polling), `compatibility`, `session` (recovery), `gear`, `alerts` |
 | `trip/` | `fuel` (5E / MAF / speed-density, coasting, calibration), `tripRecorder`, `storage` (IndexedDB), `csv`, `settings` |
-| `app/` | Wiring between the session, live state, storage and React; `logbook` (saved log, export) and `diagnostics` |
-| `ui/` | Screens: Connect, Compatibility, Dashboard, Faults, Trips, Settings |
+| `app/` | Wiring between the session, live state, storage and React; `menu.ts` (the side menu as one list), `routes.tsx`, `liveHistory`, `moving` (driving lock), `logbook` and `diagnostics` |
+| `data/` | `DashboardData` interface, `sampleData` (6 months, deterministic), `localData` (this device), `summaries` (all dashboard maths), `backup`, `downsample` |
+| `layout/` | Side menu, top bar, phone bottom bar, connection status, driving view |
+| `components/` | Headline, stat and chart cards, meter, status badge, empty / not-supported states, live tiles |
+| `charts/` | Recharts cards (line, area, bar, donut), uPlot live graph, Leaflet route map (loaded only on its page) |
+| `pages/` | One file per menu option: overview, live, trips, fuel, health, driving, system |
+| `theme/` | Colours (one file, used by Tailwind and the charts) and spacing |
+| `ui/` | Connect, Compatibility and log export screens, used by the dashboard pages |
 
-Everything below `ui/` and `app/` is plain TypeScript with no browser UI, so the Android port can mirror it file by file.
+Pages have addresses such as `#/fuel/mileage`, so they can be bookmarked and Back works (hash addresses also work on
+GitHub Pages). Until the first real trip is recorded the dashboard shows six months of sample data, labelled
+"Simulated"; Settings, Data changes this. Simulator drives are saved but marked as simulated.
+
+Everything in `elm/`, `obd/`, `trip/` and `data/` is plain TypeScript with no browser UI, so the Android port can mirror it file by file.
 
 ## Safety
 

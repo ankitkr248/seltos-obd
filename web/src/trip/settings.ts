@@ -20,6 +20,12 @@ export interface Settings {
   gearObservations: number[];
   shiftHint: boolean;
   mileageMethod: MileageMethod | 'auto';
+  // Dashboard (DASHBOARD_PLAN.md)
+  /** auto: sample data until the first trip is recorded, then this device's trips. */
+  dataSource: 'auto' | 'local' | 'sample';
+  /** Moving below this 2-minute average speed counts as city, at or above as highway. */
+  cityHighwayKmh: number;
+  mileageUnit: 'kmpl' | 'l100km';
 }
 
 const KEY = 'seltos-obd.settings.v1';
@@ -50,6 +56,9 @@ export function defaultSettings(): Settings {
     gearObservations: [],
     shiftHint: false,
     mileageMethod: 'auto',
+    dataSource: 'auto',
+    cityHighwayKmh: 50,
+    mileageUnit: 'kmpl',
   };
 }
 
