@@ -63,6 +63,24 @@ describe('simulated Seltos', () => {
     await session.disconnect();
   });
 
+  it('broken auto search: sets CAN 11-bit by hand and gets a full report', async () => {
+    const { session, setup, report } = await runScenario('broken_auto_search', 200);
+    expect(setup.protocolNumber).toBe('6');
+    expect(setup.protocolSetByHand).toBe('6');
+    expect(setup.obdReachable).toBe(true);
+    expect(setup.notes.join(' ')).toMatch(/Automatic search answered UNABLE TO CONNECT/);
+    expect(setup.notes.join(' ')).toMatch(/by hand.*ATSP6/);
+    expect(report.result).toBe('Full');
+    await session.disconnect();
+  });
+
+  it('unsupported car: tries every protocol by hand before giving up', async () => {
+    const { session, setup } = await runScenario('unsupported_car', 0);
+    for (const p of ['6', '8', '7', '9', '3', '5', '4']) expect(setup.notes.join(' ')).toContain(`ATSP${p}`);
+    expect(setup.protocolSetByHand).toBeNull();
+    await session.disconnect();
+  });
+
   it('slow clone: ignores ? for ATAT1 and still connects', async () => {
     const { session, setup, report } = await runScenario('slow_clone', 200);
     expect(setup.notes.join(' ')).toMatch(/ATAT1/);

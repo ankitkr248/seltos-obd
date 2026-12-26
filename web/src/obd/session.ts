@@ -1,7 +1,7 @@
 // Connection lifecycle: setup, compatibility check, live polling, faults, recovery.
 // UI-free so the same flow can be mirrored in the Android app.
 import { CommandNotAllowedError, ElmClient, type LogEntry } from '../elm/ElmClient';
-import { runSetup, type SetupResult } from '../elm/init';
+import { runSetup, type SetupOptions, type SetupResult } from '../elm/init';
 import { parseFrames, selectEngineMessage } from '../elm/parser';
 import type { Transport } from '../transport/Transport';
 import { type CompatibilityReport, planPids, runCompatibilityCheck } from './compatibility';
@@ -25,6 +25,8 @@ export interface FaultSnapshot {
 export interface SessionOptions {
   timeoutMs?: number;
   firstQueryTimeoutMs?: number;
+  /** 0100 on a CAN protocol set by hand during setup. */
+  fallbackTimeoutMs?: number;
   /** Waits before each reconnect attempt. */
   reconnectDelaysMs?: number[];
   /** Readings-per-second measurement length in the compatibility check. */
@@ -56,6 +58,15 @@ export class ObdSession {
   private scheduler: PollScheduler | null = null;
   private recovering: Promise<boolean> | null = null;
   private userClosed = false;
+  /** On a reconnect, go straight to a protocol that earlier had to be set by hand. */
+  private setupOptions(previous: SetupResult | null): SetupOptions {
+    return {
+      firstQueryTimeoutMs: this.opts.firstQueryTimeoutMs,
+      fallbackTimeoutMs: this.opts.fallbackTimeoutMs,
+      startProtocol: previous?.protocolSetByHand ?? undefined,
+    };
+  }
+
   private readonly handlers: Handlers = {
     status: new Set(),
     reading: new Set(),
@@ -100,7 +111,7 @@ export class ObdSession {
     });
     try {
       await transport.open();
-      this.setup = await runSetup(this.client, { firstQueryTimeoutMs: this.opts.firstQueryTimeoutMs });
+      this.setup = await runSetup(this.client, this.setupOptions(null));
     } catch (err) {
       await this.disconnect();
       throw err;
@@ -180,7 +191,7 @@ export class ObdSession {
       for (let i = 1; i <= 3 && !this.userClosed; i++) {
         this.emit('log', { time: Date.now(), dir: 'info', text: `restart setup, attempt ${i}` });
         try {
-          const setup = await runSetup(client, { firstQueryTimeoutMs: this.opts.firstQueryTimeoutMs });
+          const setup = await runSetup(client, this.setupOptions(this.setup));
           if (setup.obdReachable) return restored(setup);
         } catch {
           /* try again */
@@ -196,7 +207,7 @@ export class ObdSession {
       try {
         await transport.close().catch(() => undefined);
         await transport.open();
-        const setup = await runSetup(client, { firstQueryTimeoutMs: this.opts.firstQueryTimeoutMs });
+        const setup = await runSetup(client, this.setupOptions(this.setup));
         if (setup.obdReachable) return restored(setup);
       } catch {
         /* next attempt */

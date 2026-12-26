@@ -81,7 +81,8 @@ const ERRORS: { re: RegExp; kind: ReplyKind }[] = [
   { re: /^BUFFER FULL$/, kind: 'bufferFull' },
   { re: /^STOPPED$/, kind: 'stopped' },
   { re: /^\?$/, kind: 'unknown' },
-  { re: /^(BUS ERROR|BUS BUSY|DATA ERROR|<DATA ERROR|<RX ERROR|FB ERROR|LV RESET|ACT ALERT|ERR\d{2})$/, kind: 'busError' },
+  { re: /^BUS INIT ERROR$/, kind: 'busError' },
+  { re: /^(ERROR|BUS ERROR|BUS BUSY|DATA ERROR|<DATA ERROR|<RX ERROR|FB ERROR|LV RESET|ACT ALERT|ERR\d{2})$/, kind: 'busError' },
 ];
 
 // These mean the reply was cut short, so they win even when some data arrived.
@@ -99,7 +100,9 @@ export function cleanReply(raw: string, command = ''): CleanReply {
   if (lines.length > 0 && cmd && lines[0].replace(/\s+/g, '').toUpperCase() === cmd) lines = lines.slice(1);
 
   lines = lines
-    .map((l) => l.replace(/^SEARCHING\.\.\.\s*/i, '').replace(/^BUS INIT:\s*\.*\s*(OK)?\s*/i, ''))
+    .map((l) => l.replace(/^SEARCHING\.\.\.\s*/i, ''))
+    // "BUS INIT: ...OK" is progress, "BUS INIT: ...ERROR" is a failed K-line start-up.
+    .map((l) => (/^BUS INIT:.*ERROR/i.test(l) ? 'BUS INIT ERROR' : l.replace(/^BUS INIT:\s*\.*\s*(OK)?\s*/i, '')))
     .filter((l) => l.length > 0);
 
   const dataLines: string[] = [];

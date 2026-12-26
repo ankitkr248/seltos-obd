@@ -38,11 +38,11 @@ class FakeTransport implements Transport {
 }
 
 describe('allowed commands', () => {
-  it.each(['ATZ', 'ATE0', 'ATH1', 'ATDPN', 'ATRV', 'ATI', '010C', '01 0d', '0202', '020C00', '03', '07', '0A', '0902', '22F40C'])(
+  it.each(['ATZ', 'ATE0', 'ATH1', 'ATDPN', 'ATRV', 'ATI', 'ATSP0', 'ATSP6', 'ATSP9', '010C', '01 0d', '0202', '020C00', '03', '07', '0A', '0902', '22F40C'])(
     'allows %s',
     (cmd) => expect(checkCommand(cmd).ok).toBe(true),
   );
-  it.each(['04', 'ATMA', 'ATSH7E0', 'ATPP0CSV', '2E1234', '3101', '10', '27', '14FFFFFF', '22F190', '010C0D', 'AT WS', '01'])(
+  it.each(['04', 'ATMA', 'ATSH7E0', 'ATPP0CSV', '2E1234', '3101', '10', '27', '14FFFFFF', '22F190', '010C0D', 'AT WS', '01', 'ATSPA6', 'ATSP', 'ATTP6'])(
     'rejects %s',
     (cmd) => expect(checkCommand(cmd).ok).toBe(false),
   );
@@ -53,6 +53,16 @@ describe('cleanReply', () => {
     const r = cleanReply('0100\r\rSEARCHING...\r41 00 BE 3F A8 13\r\r', '0100');
     expect(r.kind).toBe('ok');
     expect(r.lines).toEqual(['41 00 BE 3F A8 13']);
+  });
+  it('BUS INIT: ...ERROR is a failed start-up, not data', () => {
+    const r = cleanReply('BUS INIT: ...ERROR\r\r', '0100');
+    expect(r.kind).toBe('busError');
+    expect(r.lines).toEqual([]);
+  });
+  it('BUS INIT: ...OK is progress before the data', () => {
+    const r = cleanReply('BUS INIT: ...OK\r48 6B 10 41 00 BE 1F B8 10 AA\r\r', '0100');
+    expect(r.kind).toBe('ok');
+    expect(r.lines).toEqual(['48 6B 10 41 00 BE 1F B8 10 AA']);
   });
   it('STOPPED wins even when part of the data arrived', () => {
     expect(cleanReply('7E804410C1AF8\rSTOPPED\r', '010C').kind).toBe('stopped');

@@ -65,6 +65,13 @@
     },
     { "name": "Not supported", "protocol": "6", "headers": true, "command": "015E", "raw": "NO DATA\r\r>", "expectedKind": "nodata" },
     { "name": "No protocol", "protocol": "0", "headers": true, "command": "0100", "raw": "SEARCHING...\rUNABLE TO CONNECT\r\r>", "expectedKind": "unable" },
+    { "name": "K-line start-up failed", "protocol": "3", "headers": true, "command": "0100", "raw": "BUS INIT: ...ERROR\r\r>", "expectedKind": "busError" },
+    {
+      "name": "K-line start-up, then data",
+      "protocol": "3", "headers": true, "command": "010C",
+      "raw": "BUS INIT: ...OK\r486B10410C1AF822\r\r>",
+      "expectedKind": "ok", "expectedEcu": "486B10", "expectedData": "410C1AF8"
+    },
     { "name": "Bus mismatch", "protocol": "6", "headers": true, "command": "010C", "raw": "CAN ERROR\r\r>", "expectedKind": "canError" },
     { "name": "Too much data", "protocol": "6", "headers": true, "command": "010C", "raw": "BUFFER FULL\r\r>", "expectedKind": "bufferFull" },
     { "name": "Sent too early", "protocol": "6", "headers": true, "command": "010C", "raw": "STOPPED\r\r>", "expectedKind": "stopped" },

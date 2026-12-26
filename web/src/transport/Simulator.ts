@@ -81,6 +81,8 @@ export class SimulatorTransport implements Transport {
   private headers = false;
   private linefeeds = true;
   private searched = false;
+  /** '0' = automatic search, else the protocol set with ATSPn. The simulated car talks on 6. */
+  private protocol = '0';
 
   private car: CarState;
   private manualEngine: boolean | null = null;
@@ -213,8 +215,14 @@ export class SimulatorTransport implements Transport {
     if (!/^[0-9A-F]+$/.test(cmd) || cmd.length % 2 !== 0) return ['?'];
 
     const prefix: string[] = [];
-    if (!this.searched) prefix.push('SEARCHING...');
-    if (this.scenario.unsupportedCar) return [...prefix, 'UNABLE TO CONNECT'];
+    if (this.protocol === '0') {
+      if (!this.searched) prefix.push('SEARCHING...');
+      if (this.scenario.unsupportedCar || this.scenario.brokenAutoSearch) return [...prefix, 'UNABLE TO CONNECT'];
+    } else if (this.protocol !== '6' || this.scenario.unsupportedCar) {
+      // Wrong protocol set by hand, as a real adapter answers it.
+      if (['3', '4', '5'].includes(this.protocol)) return ['BUS INIT: ...ERROR'];
+      return [this.protocol === '8' ? 'CAN ERROR' : 'NO DATA'];
+    }
     this.searched = true;
 
     this.updateCar();
@@ -235,6 +243,7 @@ export class SimulatorTransport implements Transport {
         this.headers = false;
         this.linefeeds = true;
         this.searched = false;
+        this.protocol = '0';
         return ['', s.slowClone ? 'ELM327 v2.1' : 'ELM327 v1.5'];
       case 'ATI':
         return [s.slowClone ? 'ELM327 v2.1' : 'ELM327 v1.5'];
@@ -258,13 +267,20 @@ export class SimulatorTransport implements Transport {
         return s.slowClone ? ['?'] : ['OK'];
       case 'ATSP0':
         this.searched = false;
+        this.protocol = '0';
         return ['OK'];
       case 'ATDPN':
+        if (this.protocol !== '0') return [this.protocol];
         return [this.searched && !s.unsupportedCar ? 'A6' : 'A0'];
       case 'ATRV':
         this.updateCar();
         return [`${this.car.batteryV.toFixed(1)}V`];
       default:
+        if (/^ATSP[1-9]$/.test(cmd)) {
+          this.protocol = cmd.slice(4);
+          this.searched = true;
+          return ['OK'];
+        }
         return ['?'];
     }
   }

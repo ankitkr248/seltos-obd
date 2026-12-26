@@ -67,7 +67,7 @@ export function Connect(props: { onConnected: () => void }) {
         </button>
       </Card>
 
-      {busy && <p className="notice">Connecting and running the setup sequence… the first request can take up to 10 s.</p>}
+      {busy && <p className="notice">Connecting and running the setup sequence… usually under 10 s. If the adapter cannot find the protocol on its own, the app tries each one by hand, which can take up to a minute.</p>}
       {error && <p className="notice bad">{error}</p>}
 
       {connected && (

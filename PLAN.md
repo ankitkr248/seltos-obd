@@ -89,6 +89,10 @@ Everything above `transport/` must work the same with the simulator or the real 
 | `0100` | First request, starts the search |
 | `ATDPN` | Report the protocol found |
 
+If the first `0100` fails (cheap v2.1 clones often cannot auto-search), send `0100` once more, then set each
+protocol by hand with `ATSPn` and send `0100`: CAN `6`, `8`, `7`, `9` (5 s each), then K-line `3`, `5`, `4`
+(10 s each). Stop at the first real answer. A reconnect starts with the protocol found this way.
+
 ### Allowed commands
 Enforce this list in code and reject everything else.
 
@@ -100,7 +104,7 @@ Enforce this list in code and reject everything else.
 | `09` | VIN and calibration IDs |
 | `22 F4xx` | Fallback read only, see section 5 |
 | `04` | Clear codes, only after user confirmation and with the engine off |
-| `AT` | Only the setup commands above, plus `ATRV` (voltage) and `ATI` (version) |
+| `AT` | Only the setup commands above, plus `ATSP1` to `ATSP9`, `ATRV` (voltage) and `ATI` (version) |
 
 ### Error replies
 

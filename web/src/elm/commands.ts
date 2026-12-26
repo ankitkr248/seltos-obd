@@ -2,7 +2,9 @@
 // Everything else is rejected before it reaches the adapter.
 
 export const SETUP_COMMANDS = ['ATZ', 'ATE0', 'ATL0', 'ATS0', 'ATH1', 'ATAT1', 'ATSP0', 'ATDPN'] as const;
-const ALLOWED_AT = new Set<string>([...SETUP_COMMANDS, 'ATRV', 'ATI']);
+// ATSP1 to ATSP9: set the protocol by hand when the adapter's automatic search fails.
+const MANUAL_PROTOCOLS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((n) => `ATSP${n}`);
+const ALLOWED_AT = new Set<string>([...SETUP_COMMANDS, ...MANUAL_PROTOCOLS, 'ATRV', 'ATI']);
 
 export function normalizeCommand(cmd: string): string {
   return cmd.replace(/\s+/g, '').toUpperCase();

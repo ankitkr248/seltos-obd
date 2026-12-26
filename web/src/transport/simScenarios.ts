@@ -10,6 +10,7 @@ export type ScenarioId =
   | 'fault_p0301'
   | 'lost_connection'
   | 'slow_clone'
+  | 'broken_auto_search'
   | 'unsupported_car';
 
 export interface Scenario {
@@ -30,6 +31,8 @@ export interface Scenario {
   /** Adapter stops answering during [from, to) seconds. */
   silentWindowS?: [number, number];
   slowClone?: boolean;
+  /** Clone whose ATSP0 search always ends in UNABLE TO CONNECT; ATSP6 works. */
+  brokenAutoSearch?: boolean;
   unsupportedCar?: boolean;
 }
 
@@ -127,6 +130,16 @@ export const SCENARIOS: Scenario[] = [
     startCoolantC: 88,
     coolantTargetC: 90,
     slowClone: true,
+  },
+  {
+    id: 'broken_auto_search',
+    label: 'Clone with broken auto search',
+    description: 'A v2.1 clone: automatic search ends in UNABLE TO CONNECT, but the car answers when the protocol is set by hand.',
+    targetSpeed: cityProfile,
+    startCoolantC: 88,
+    coolantTargetC: 90,
+    slowClone: true,
+    brokenAutoSearch: true,
   },
   {
     id: 'unsupported_car',

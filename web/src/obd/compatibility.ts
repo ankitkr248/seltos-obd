@@ -157,9 +157,10 @@ function verdict(
     if (setup.first0100?.kind === 'unable') {
       return {
         result: 'Not compatible',
-        reason: 'The adapter works, but the car did not answer on any protocol (UNABLE TO CONNECT).',
+        reason:
+          'The adapter works, but the car did not answer: not on the automatic search (UNABLE TO CONNECT), and not on any protocol set by hand.',
         nextStep:
-          'Check the ignition is on. Then try another known-good ELM327. If that also fails, the car probably uses CAN FD: use an adapter that lists CAN FD support.',
+          'Check the ignition is on and no other app is connected to the adapter, then run the check again. If another OBD app reads this car with the same adapter, send the log (Connect → Share logs & data). Otherwise try another known-good ELM327; if that also fails, the car probably needs a CAN FD adapter.',
       };
     }
     return {
