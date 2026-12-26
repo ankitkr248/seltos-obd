@@ -9,7 +9,16 @@ import type { MonitorStatus, Reading } from './decode';
 import { type FreezeFrame, readDtcs, readFreezeFrame, readPid, request } from './queries';
 import { PollScheduler } from './scheduler';
 
-export type SessionStatus = 'disconnected' | 'connecting' | 'ready' | 'checking' | 'live' | 'recovering' | 'lost';
+export type SessionStatus =
+  | 'disconnected'
+  | 'connecting'
+  | 'ready'
+  | 'checking'
+  | 'live'
+  /** Live, but the car stopped answering: polling paused until it wakes up. */
+  | 'ignitionOff'
+  | 'recovering'
+  | 'lost';
 
 export interface FaultSnapshot {
   time: string;
@@ -27,6 +36,12 @@ export interface SessionOptions {
   firstQueryTimeoutMs?: number;
   /** 0100 on a CAN protocol set by hand during setup. */
   fallbackTimeoutMs?: number;
+  /** Protocol that worked last time (saved on the device), tried first if the automatic search fails. */
+  preferProtocol?: () => string | null;
+  /** Ignition-off detection, see SchedulerOptions. */
+  ignitionOffAfterMs?: number;
+  ignitionOffAfterRequests?: number;
+  probeEveryMs?: number;
   /** Waits before each reconnect attempt. */
   reconnectDelaysMs?: number[];
   /** Readings-per-second measurement length in the compatibility check. */
@@ -64,6 +79,7 @@ export class ObdSession {
       firstQueryTimeoutMs: this.opts.firstQueryTimeoutMs,
       fallbackTimeoutMs: this.opts.fallbackTimeoutMs,
       startProtocol: previous?.protocolSetByHand ?? undefined,
+      preferProtocol: previous?.protocolNumber ?? this.opts.preferProtocol?.() ?? undefined,
     };
   }
 
@@ -153,6 +169,13 @@ export class ObdSession {
       onStopped: (reason) => {
         if (reason === 'lost') this.setStatus('lost', 'Adapter not answering');
       },
+      onIgnition: (on) => {
+        this.emit('log', { time: Date.now(), dir: 'info', text: on ? 'car answers again: polling resumed' : 'car not answering: ignition off? polling paused' });
+        this.setStatus(on ? 'live' : 'ignitionOff', on ? 'Ignition on' : 'The car is not answering');
+      },
+      ignitionOffAfterMs: this.opts.ignitionOffAfterMs,
+      ignitionOffAfterRequests: this.opts.ignitionOffAfterRequests,
+      probeEveryMs: this.opts.probeEveryMs,
     });
     this.scheduler.start();
     this.setStatus('live');
@@ -161,7 +184,7 @@ export class ObdSession {
   async stopLive(): Promise<void> {
     await this.scheduler?.stop();
     this.scheduler = null;
-    if (this.status === 'live') this.setStatus('ready');
+    if (this.status === 'live' || this.status === 'ignitionOff') this.setStatus('ready');
   }
 
   /**
@@ -183,7 +206,7 @@ export class ObdSession {
 
     const restored = (setup: SetupResult) => {
       this.setup = setup;
-      this.setStatus(this.scheduler?.isRunning ? 'live' : 'ready', 'Reconnected');
+      this.setStatus(this.scheduler?.isRunning ? (this.scheduler.isAsleep ? 'ignitionOff' : 'live') : 'ready', 'Reconnected');
       return true;
     };
 

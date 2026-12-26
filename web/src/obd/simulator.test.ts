@@ -93,6 +93,53 @@ describe('simulated Seltos', () => {
     await session.disconnect();
   });
 
+  it('ignition off: pauses polling, probes, and resumes when the car answers again', async () => {
+    const sim = new SimulatorTransport({ scenario: 'ignition_off', latencyMs: 1, timeScale: 20, seed: 7 });
+    const session = new ObdSession({ ...FAST, ignitionOffAfterMs: 200, ignitionOffAfterRequests: 5, probeEveryMs: 100 });
+    const statuses: string[] = [];
+    session.on('status', (s) => statuses.push(s));
+    let sentWhileOff = 0;
+    session.on('log', (e) => {
+      if (e.dir === 'tx' && session.status === 'ignitionOff') sentWhileOff++;
+    });
+    await session.connect(sim);
+    await session.runCompatibility();
+    session.startLive();
+    // Virtual 20 s to 50 s is real 1.0 s to 2.5 s at timeScale 20.
+    await sleep(1800);
+    expect(session.status).toBe('ignitionOff');
+    const offAt = sentWhileOff;
+    await sleep(1400);
+    expect(session.status).toBe('live');
+    expect(statuses).toContain('ignitionOff');
+    // About one probe per 100 ms while off, not a full polling cycle: far fewer requests.
+    expect(sentWhileOff).toBeGreaterThan(0);
+    expect(sentWhileOff).toBeLessThan(40);
+    expect(offAt).toBeGreaterThan(0);
+    // PIDs that went quiet with the ignition are not dropped as unsupported.
+    expect(session.supported.has('0C')).toBe(true);
+    await session.stopLive();
+    await session.disconnect();
+  });
+
+  it('a failed automatic search tries the protocol that worked last time first', async () => {
+    const sim = new SimulatorTransport({ scenario: 'broken_auto_search', latencyMs: 1, timeScale: 20, seed: 7 });
+    const session = new ObdSession({ ...FAST, preferProtocol: () => '6' });
+    const sent: string[] = [];
+    session.on('log', (e) => {
+      if (e.dir === 'tx') sent.push(e.text);
+    });
+    const setup = await session.connect(sim);
+    expect(setup.obdReachable).toBe(true);
+    expect(setup.protocolSetByHand).toBe('6');
+    expect(setup.notes.join(' ')).toMatch(/worked last time/);
+    // Straight from the failed search to ATSP6: no second search, no other protocols.
+    const afterSearch = sent.slice(sent.indexOf('ATSP0'));
+    expect(afterSearch.slice(0, 4)).toEqual(['ATSP0', '0100', 'ATSP6', '0100']);
+    expect(sent).not.toContain('ATSP8');
+    await session.disconnect();
+  });
+
   it('slow clone: ignores ? for ATAT1 and still connects', async () => {
     const { session, setup, report } = await runScenario('slow_clone', 200);
     expect(setup.notes.join(' ')).toMatch(/ATAT1/);

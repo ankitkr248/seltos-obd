@@ -28,7 +28,17 @@ export interface SessionView {
 
 const LOG_LIMIT = 300;
 
-export const session = new ObdSession();
+// The protocol that worked last time, so a failed automatic search can go straight to it.
+const PROTOCOL_KEY = 'seltos-obd.lastProtocol';
+function savedProtocol(): string | null {
+  try {
+    return localStorage.getItem(PROTOCOL_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export const session = new ObdSession({ preferProtocol: savedProtocol });
 
 export const settingsStore = new Store<Settings>(loadSettings());
 export function updateSettings(patch: Partial<Settings> | ((s: Settings) => Settings)): void {
@@ -83,7 +93,8 @@ export const tracker = new LiveTracker(
 session.on('status', (status, detail) => {
   record('status', detail ? `${status}: ${detail}` : status);
   sessionStore.set((v) => ({ ...v, status, detail }));
-  if (status === 'live') tracker.setConnected(true);
+  // Ignition off still counts as connected: the readings stop, so the trip ends as an engine-off.
+  if (status === 'live' || status === 'ignitionOff') tracker.setConnected(true);
   if (status === 'recovering' || status === 'lost') tracker.setConnected(false);
 });
 session.on('reading', (r) => tracker.handleReading(r));
@@ -102,6 +113,13 @@ async function connectWith(transport: Transport, simulator: SimulatorTransport |
   try {
     const setup = await session.connect(transport);
     record('info', `setup done: ${JSON.stringify(setup)}`);
+    if (setup.obdReachable && setup.protocolNumber && transport.kind === 'serial') {
+      try {
+        localStorage.setItem(PROTOCOL_KEY, setup.protocolNumber);
+      } catch {
+        /* private mode: nothing saved */
+      }
+    }
     sessionStore.set((v) => ({ ...v, setup }));
     return setup;
   } catch (err) {

@@ -214,6 +214,10 @@ export class SimulatorTransport implements Transport {
     if (cmd.startsWith('AT')) return this.respondAt(cmd);
     if (!/^[0-9A-F]+$/.test(cmd) || cmd.length % 2 !== 0) return ['?'];
 
+    const off = this.scenario.ignitionOffS;
+    const t = this.virtualTime;
+    if (off && t >= off[0] && t < off[1]) return ['NO DATA'];
+
     const prefix: string[] = [];
     if (this.protocol === '0') {
       if (!this.searched) prefix.push('SEARCHING...');

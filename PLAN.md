@@ -89,9 +89,14 @@ Everything above `transport/` must work the same with the simulator or the real 
 | `0100` | First request, starts the search |
 | `ATDPN` | Report the protocol found |
 
-If the first `0100` fails (cheap v2.1 clones often cannot auto-search), send `0100` once more, then set each
-protocol by hand with `ATSPn` and send `0100`: CAN `6`, `8`, `7`, `9` (5 s each), then K-line `3`, `5`, `4`
-(10 s each). Stop at the first real answer. A reconnect starts with the protocol found this way.
+If the first `0100` fails (cheap v2.1 clones often cannot auto-search), first try the protocol that worked last
+time (saved on the device), then send `0100` once more on automatic, then set each protocol by hand with `ATSPn`
+and send `0100`: CAN `6`, `8`, `7`, `9` (5 s each), then K-line `3`, `5`, `4` (10 s each). Stop at the first real
+answer. A reconnect starts with the protocol found this way.
+
+**Ignition off while live:** after 5 s and at least 8 requests in a row without an answer from the car, pause
+polling, show *Ignition off* and let the screen sleep. Probe with one `0100` every 3 s (and `ATRV` now and then);
+resume normal polling at the first answer. A PID that goes quiet then is not marked unsupported.
 
 ### Allowed commands
 Enforce this list in code and reject everything else.

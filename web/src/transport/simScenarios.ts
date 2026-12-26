@@ -12,6 +12,7 @@ export type ScenarioId =
   | 'slow_clone'
   | 'broken_auto_search'
   | 'seltos_2026'
+  | 'ignition_off'
   | 'unsupported_car';
 
 export interface Scenario {
@@ -31,6 +32,8 @@ export interface Scenario {
   fault?: boolean;
   /** Adapter stops answering during [from, to) seconds. */
   silentWindowS?: [number, number];
+  /** Ignition off during [from, to) seconds: the adapter answers, the car does not (NO DATA). */
+  ignitionOffS?: [number, number];
   slowClone?: boolean;
   /** Clone whose ATSP0 search always ends in UNABLE TO CONNECT; ATSP6 works. */
   brokenAutoSearch?: boolean;
@@ -153,6 +156,15 @@ export const SCENARIOS: Scenario[] = [
     coolantTargetC: 90,
     slowClone: true,
     coolantPid67: true,
+  },
+  {
+    id: 'ignition_off',
+    label: 'Ignition off and on again',
+    description: 'City traffic, then the ignition is off from 20 s to 50 s: the car answers NO DATA, the adapter still answers.',
+    targetSpeed: cityProfile,
+    startCoolantC: 88,
+    coolantTargetC: 90,
+    ignitionOffS: [20, 50],
   },
   {
     id: 'unsupported_car',

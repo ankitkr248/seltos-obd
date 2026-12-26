@@ -12,12 +12,14 @@ export function Dashboard(props: { onCompat: () => void }) {
   const settings = useStore(settingsStore);
   const moving = useMoving();
   const s = live.snapshot;
-  const polling = view.status === 'live' || view.status === 'recovering' || view.status === 'lost';
+  const polling = view.status === 'live' || view.status === 'ignitionOff' || view.status === 'recovering' || view.status === 'lost';
+  // With the ignition off the phone may sleep again; the screen stays on only while there is data to show.
+  const awake = polling && view.status !== 'ignitionOff';
 
   useEffect(() => {
-    keepScreenOn(polling);
+    keepScreenOn(awake);
     return () => keepScreenOn(false);
-  }, [polling]);
+  }, [awake]);
 
   if (!polling) {
     return (
@@ -54,7 +56,13 @@ export function Dashboard(props: { onCompat: () => void }) {
 
   return (
     <div className="stack">
-      {view.status !== 'live' && (
+      {view.status === 'ignitionOff' && (
+        <p className="notice">
+          Ignition off: the car is not answering, so live data is paused. The app checks every few seconds and carries on when
+          the ignition is back on. The screen may turn off now.
+        </p>
+      )}
+      {(view.status === 'recovering' || view.status === 'lost') && (
         <p className="notice bad">{view.status === 'recovering' ? 'Adapter not answering, reconnecting…' : 'Connection lost. Go to Connect to try again.'}</p>
       )}
       {live.recentAlerts.length > 0 && (

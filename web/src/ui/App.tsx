@@ -26,6 +26,7 @@ const STATUS_TEXT: Record<string, string> = {
   ready: 'Connected',
   checking: 'Checking…',
   live: 'Live',
+  ignitionOff: 'Ignition off',
   recovering: 'Reconnecting…',
   lost: 'Connection lost',
 };

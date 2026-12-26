@@ -97,6 +97,10 @@ body {
 .status-lost .dot {
   background: var(--bad);
 }
+.status-ignitionOff .dot {
+  background: var(--muted);
+  box-shadow: 0 0 0 2px var(--warn);
+}
 
 .tabs {
   display: flex;
