@@ -77,6 +77,8 @@ export interface TripRecord {
 export interface TripEvents {
   onStart?: (trip: TripRecord) => void;
   onSamples?: (rows: SampleRow[]) => void;
+  /** Totals so far, with every batch of samples, so a closed tab or a crash keeps the trip. `end` is still null. */
+  onProgress?: (trip: TripRecord) => void;
   onEnd?: (trip: TripRecord, gearObservations: number[]) => void;
   onHarsh?: (type: 'harsh_brake' | 'harsh_accel', deltaKmhPerS: number, time: number, tripId: number) => void;
 }
@@ -198,12 +200,19 @@ export class TripRecorder {
       lon: n(s.lon),
     });
     // Written in batches so a crash loses about 10 s at most.
-    if (this.buffer.length >= this.cfg.flushEverySamples) this.flush();
+    if (this.buffer.length >= this.cfg.flushEverySamples) this.checkpoint();
   }
 
-  /** Ends the trip now, e.g. when the user disconnects. */
+  /** Hands over the samples and totals so far, without ending the trip. */
+  checkpoint(): void {
+    if (!this.trip || this.buffer.length === 0) return;
+    this.flush();
+    this.events.onProgress?.({ ...this.trip, gear_s: { ...this.trip.gear_s } });
+  }
+
+  /** Ends the trip, e.g. when the user disconnects. The end is when the engine stopped or the adapter was lost, if either came first. */
   stop(now: number): void {
-    if (this.trip) this.end(now);
+    if (this.trip) this.end(this.lostSince ?? this.offSince ?? now);
   }
 
   /** 2-minute average speed, including the current reading. */

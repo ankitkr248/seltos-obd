@@ -1,6 +1,7 @@
 // Export and import a backup, to move trips from the phone to the laptop (DASHBOARD_PLAN section 6).
 // Trips are matched by id, so importing the same file twice adds nothing.
 import { type AlertRecord, type FaultRecord, type RefuelRecord, type ReminderRecord, storage } from '../trip/storage';
+import { loadSettings, type Settings, withDefaults } from '../trip/settings';
 import type { SampleRow, TripRecord } from '../trip/tripRecorder';
 import { rebuildDaily } from './daily';
 
@@ -15,6 +16,8 @@ export interface Backup {
   faults: FaultRecord[];
   alerts: AlertRecord[];
   reminders: ReminderRecord[];
+  /** Fuel price, limits, tank calibration, learned gears and the recorded totals. Missing in older backups. */
+  settings?: Partial<Settings>;
 }
 
 export interface ImportCounts {
@@ -25,6 +28,8 @@ export interface ImportCounts {
   alerts: number;
   reminders: number;
   skippedTrips: number;
+  /** Settings to apply. Only when this device had no trips yet, so a phone import never replaces a laptop's own. */
+  settings: Settings | null;
 }
 
 /** Items whose key is not already present (and not repeated within the incoming list). */
@@ -51,13 +56,15 @@ export const faultKey = (f: FaultRecord) => f.time;
 export const alertKey = (a: AlertRecord) => `${a.time}|${a.type}`;
 
 export async function makeBackup(includeLocation: boolean): Promise<Backup> {
-  const [trips, refuels, faults, alerts, reminders] = await Promise.all([
+  const [allTrips, refuels, faults, alerts, reminders] = await Promise.all([
     storage.listTrips(),
     storage.listRefuels(),
     storage.listFaultSnapshots(),
     storage.listAlerts(),
     storage.listReminders(),
   ]);
+  // A trip still being recorded waits for the next backup: imports skip known ids, so half a trip would stay half.
+  const trips = allTrips.filter((t) => t.end !== null);
   const samples: SampleRow[] = [];
   for (const t of trips) {
     for (const s of await storage.getSamples(t.id)) samples.push(includeLocation ? s : { ...s, lat: null, lon: null });
@@ -73,6 +80,7 @@ export async function makeBackup(includeLocation: boolean): Promise<Backup> {
     faults,
     alerts,
     reminders,
+    settings: loadSettings(),
   };
 }
 
@@ -130,5 +138,6 @@ export async function importBackup(b: Backup, cityHighwayKmh: number): Promise<I
     alerts: newAlerts.length,
     reminders: newReminders.length,
     skippedTrips: b.trips.length - newTrips.length,
+    settings: trips.length === 0 && b.settings ? withDefaults(b.settings) : null,
   };
 }

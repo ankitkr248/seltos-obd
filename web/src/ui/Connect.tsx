@@ -1,13 +1,24 @@
 import { useState } from 'react';
-import { connectAdapter, connectSimulator, disconnect, sessionStore } from '../app/app';
+import { autoStore, connectAdapter, connectSimulator, disconnect, logStore, sessionStore, setAutoConnect, settingsStore } from '../app/app';
+import type { AutoState } from '../app/autoConnect';
 import { useStore } from '../app/store';
 import { SCENARIOS, type ScenarioId } from '../transport/simScenarios';
 import { isSecureContextOk, isWebSerialSupported } from '../transport/WebSerial';
 import { Card } from './common';
 import { SaveLogs } from './SaveLogs';
 
+const AUTO_TEXT: Record<AutoState, string> = {
+  off: 'Paused. Tap Connect adapter to start again.',
+  noAdapter: 'Pick the adapter once with Connect adapter. After that the app finds it by itself.',
+  trying: 'Connecting to your adapter…',
+  waiting: 'Your adapter is not in reach yet. The app keeps trying.',
+  connected: 'Connected. A trip starts when the engine runs and is saved every 10 seconds.',
+};
+
 export function Connect(props: { onConnected: () => void }) {
   const view = useStore(sessionStore);
+  const auto = useStore(autoStore);
+  const { autoConnect } = useStore(settingsStore);
   const [scenario, setScenario] = useState<ScenarioId>('city');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +59,16 @@ export function Connect(props: { onConnected: () => void }) {
         <button className="primary" disabled={!serialOk || !secure || busy || connected} onClick={() => run(connectAdapter)}>
           Connect adapter
         </button>
+        <label className="check mt-3">
+          <input type="checkbox" checked={autoConnect} onChange={(e) => setAutoConnect(e.target.checked)} />
+          Connect and record automatically
+        </label>
+        {serialOk && secure && autoConnect && !view.simulator && (
+          <p className="muted" role="status">
+            {AUTO_TEXT[auto]}
+          </p>
+        )}
+        <p className="muted">Keep this app open on the screen while driving. A browser cannot record in the background or with the phone locked.</p>
       </Card>
 
       <Card title="Simulated Seltos">
@@ -89,16 +110,31 @@ export function Connect(props: { onConnected: () => void }) {
 
       <SaveLogs />
 
-      <details className="card">
-        <summary>Adapter log ({view.log.length} lines)</summary>
-        <pre className="log">
-          {view.log
-            .slice(-150)
-            .map((e) => `${new Date(e.time).toLocaleTimeString()} ${e.dir === 'tx' ? '→' : e.dir === 'rx' ? '←' : '·'} ${e.text}`)
-            .join('\n')}
-        </pre>
-      </details>
+      <AdapterLog />
     </div>
+  );
+}
+
+/** Listens to the log only while open. */
+function AdapterLog() {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="card" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>Adapter log</summary>
+      {open && <LogLines />}
+    </details>
+  );
+}
+
+function LogLines() {
+  const log = useStore(logStore);
+  return (
+    <pre className="log">
+      {log
+        .slice(-150)
+        .map((e) => `${new Date(e.time).toLocaleTimeString()} ${e.dir === 'tx' ? '→' : e.dir === 'rx' ? '←' : '·'} ${e.text}`)
+        .join('\n')}
+    </pre>
   );
 }
 

@@ -113,7 +113,8 @@ export class ObdSession {
     return this.scheduler?.isRunning ?? false;
   }
 
-  async connect(transport: Transport): Promise<SetupResult> {
+  /** `fixedProtocol`: skip the protocol search, see SetupOptions. */
+  async connect(transport: Transport, connectOpts: { fixedProtocol?: string } = {}): Promise<SetupResult> {
     await this.disconnect();
     this.userClosed = false;
     this.transport = transport;
@@ -127,13 +128,23 @@ export class ObdSession {
     });
     try {
       await transport.open();
-      this.setup = await runSetup(this.client, this.setupOptions(null));
+      // Opening Bluetooth can take many seconds; the user may have disconnected meanwhile.
+      if (this.transport !== transport) throw new Error('Connection cancelled');
+      this.setup = await runSetup(this.client, { ...this.setupOptions(null), ...connectOpts });
     } catch (err) {
-      await this.disconnect();
+      if (this.transport === transport) await this.disconnect();
+      else await transport.close().catch(() => undefined);
       throw err;
     }
     this.setStatus('ready', this.setup.protocolName);
     return this.setup;
+  }
+
+  /** Uses the report of an earlier check of the same car, so live data can start without checking again. */
+  useReport(report: CompatibilityReport): void {
+    this.requireConnected();
+    this.report = report;
+    this.supported = new Set(report.supportedPids);
   }
 
   async runCompatibility(progress?: (step: string) => void): Promise<CompatibilityReport> {
@@ -226,7 +237,9 @@ export class ObdSession {
     for (const delay of this.opts.reconnectDelaysMs ?? [2000, 5000, 10000]) {
       if (this.userClosed) return false;
       this.emit('log', { time: Date.now(), dir: 'info', text: `reconnect in ${delay} ms` });
-      await sleep(delay);
+      // In small steps, so Disconnect is not held up by a long wait.
+      const until = Date.now() + delay;
+      while (!this.userClosed && Date.now() < until) await sleep(Math.min(250, until - Date.now()));
       if (this.userClosed) return false;
       try {
         await transport.close().catch(() => undefined);

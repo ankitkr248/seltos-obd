@@ -16,11 +16,31 @@ import { ALL_TIME, inRange } from '../../data/DashboardData';
 import { useAsync, useDashboardData, usePeriodRange } from '../../data/source';
 import { changeFromLastMonth, kmSinceLastFill, monthlyMileage, timeSplit, totals, weekdayDistance } from '../../data/summaries';
 
+/** Its own component, so live readings redraw this card only and not every chart on the page. */
+function FuelLevelCard(props: { fill: ReturnType<typeof kmSinceLastFill> }) {
+  const { read } = useLive();
+  const fuelLive = read('fuelLevel');
+  const { fill } = props;
+  return (
+    <section className="print-card card flex flex-col">
+      <h2>{fuelLive.value !== null ? 'Fuel level' : 'Since last fill-up'}</h2>
+      <div className="flex flex-1 items-center justify-center py-2">
+        {fuelLive.value !== null ? (
+          <Meter fraction={fuelLive.value / 100} label="Fuel level" value={`${fmt(fuelLive.value)}%`} sub={fuelLive.ageMs !== null ? 'last reading' : 'live'} />
+        ) : fill ? (
+          <Meter fraction={Math.min(1, fill.km / 600)} label="Distance since last fill-up" value={`${fmt(fill.km)} km`} sub={`since ${new Date(fill.since).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`} />
+        ) : (
+          <p className="text-center text-sm text-muted">Add a fill-up in Fuel, Fill-ups, or connect to read the fuel level.</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   const { data, version } = useDashboardData();
   const { range } = usePeriodRange();
   const s = useStore(settingsStore);
-  const { read } = useLive();
   const all = useAsync(() => data.trips(ALL_TIME), [data, version]);
   const days = useAsync(() => data.daily(range), [data, version, range.from, range.to]);
   const refuels = useAsync(() => data.refuels(ALL_TIME), [data, version]);
@@ -64,7 +84,6 @@ export default function Home() {
   const splitTotal = splitData.reduce((a, d) => a + d.value, 0);
   const speedData = (lastSamples.value ?? []).map((x) => ({ min: (x.time - (lastTrip?.start ?? 0)) / 60000, speed: x.speed }));
 
-  const fuelLive = read('fuelLevel');
   const fill = kmSinceLastFill(refuels.value ?? [], allTrips);
 
   return (
@@ -144,18 +163,7 @@ export default function Home() {
         </div>
       )}
 
-      <section className="print-card card flex flex-col">
-        <h2>{fuelLive.value !== null ? 'Fuel level' : 'Since last fill-up'}</h2>
-        <div className="flex flex-1 items-center justify-center py-2">
-          {fuelLive.value !== null ? (
-            <Meter fraction={fuelLive.value / 100} label="Fuel level" value={`${fmt(fuelLive.value)}%`} sub={fuelLive.ageMs !== null ? 'last reading' : 'live'} />
-          ) : fill ? (
-            <Meter fraction={Math.min(1, fill.km / 600)} label="Distance since last fill-up" value={`${fmt(fill.km)} km`} sub={`since ${new Date(fill.since).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`} />
-          ) : (
-            <p className="text-center text-sm text-muted">Add a fill-up in Fuel, Fill-ups, or connect to read the fuel level.</p>
-          )}
-        </div>
-      </section>
+      <FuelLevelCard fill={fill} />
 
       {trips.length > 0 && (
         <BarCard

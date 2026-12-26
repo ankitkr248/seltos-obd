@@ -122,6 +122,46 @@ describe('simulated Seltos', () => {
     await session.disconnect();
   });
 
+  it('known car with the ignition off: no search, no check, live as soon as it wakes up', async () => {
+    const first = await runScenario('ignition_off', 0);
+    await first.session.disconnect();
+    const sim = new SimulatorTransport({ scenario: 'ignition_off', latencyMs: 1, timeScale: 20, seed: 7 });
+    await sim.open();
+    await sleep(1200); // virtual 24 s: off until 50 s
+    const session = new ObdSession({ ...FAST, ignitionOffAfterMs: 200, ignitionOffAfterRequests: 5, probeEveryMs: 100 });
+    const sent: string[] = [];
+    const readings: Reading[] = [];
+    session.on('log', (e) => e.dir === 'tx' && sent.push(e.text));
+    session.on('reading', (r) => readings.push(r));
+    const setup = await session.connect(sim, { fixedProtocol: '6' });
+    expect(setup.obdReachable).toBe(false);
+    expect(sent.filter((c) => c.startsWith('ATSP'))).toEqual(['ATSP6']);
+    session.useReport(first.report);
+    session.startLive();
+    await sleep(600);
+    expect(session.status).toBe('ignitionOff');
+    await sleep(1500);
+    expect(session.status).toBe('live');
+    // Readings that stayed silent at the start are not dropped as unsupported.
+    expect(session.supported.has('0C')).toBe(true);
+    expect(readings.some((r) => r.key === 'rpm' && r.value > 400)).toBe(true);
+    await session.disconnect();
+  });
+
+  it('disconnect does not wait for a long reconnect delay', async () => {
+    const sim = new SimulatorTransport({ scenario: 'lost_connection', latencyMs: 1, timeScale: 20, seed: 7 });
+    const session = new ObdSession({ ...FAST, reconnectDelaysMs: [60000] });
+    await session.connect(sim);
+    const recovering = session.recover('test');
+    await sim.close();
+    await sleep(300);
+    const t0 = Date.now();
+    await session.disconnect();
+    await recovering;
+    expect(Date.now() - t0).toBeLessThan(1000);
+    expect(session.status).toBe('disconnected');
+  });
+
   it('a failed automatic search tries the protocol that worked last time first', async () => {
     const sim = new SimulatorTransport({ scenario: 'broken_auto_search', latencyMs: 1, timeScale: 20, seed: 7 });
     const session = new ObdSession({ ...FAST, preferProtocol: () => '6' });

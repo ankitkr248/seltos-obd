@@ -1,18 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { keepScreenOn, sessionStore, startLive } from '../../app/app';
+import { sessionStore, startLive } from '../../app/app';
 import { useStore } from '../../app/store';
 
-/** Above every Live page: start live data, or say what to do, and keep the screen on while live. */
+/** Above every Live page: start live data, or say what to do. */
 export function LiveBar(props: { hasValues: boolean }) {
   const view = useStore(sessionStore);
   const [error, setError] = useState<string | null>(null);
-  const live = view.status === 'live' || view.status === 'recovering';
-
-  useEffect(() => {
-    keepScreenOn(live);
-    return () => keepScreenOn(false);
-  }, [live]);
 
   if (view.status === 'live') return null;
   let body;
@@ -44,7 +38,7 @@ export function LiveBar(props: { hasValues: boolean }) {
       </>
     );
   } else if (view.status === 'ignitionOff') {
-    // The screen may sleep now: keepScreenOn stays off unless live or reconnecting.
+    // The screen may sleep now: app.ts keeps it on only while live or reconnecting.
     body = (
       <span>
         Ignition off: the car is not answering, so live data is paused. The app checks every few seconds and carries on when the

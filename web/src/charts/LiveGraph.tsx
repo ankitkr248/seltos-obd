@@ -84,7 +84,7 @@ export function LiveGraph(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature, props.height, props.series.map((s) => s.points.length < 40).join()]);
 
-  // New data: the parent re-renders at most 10 times a second.
+  // New data: the parent re-renders at most 5 times a second.
   useEffect(() => {
     plot.current?.setData(alignSeries(props.series.map((s) => s.points)) as uPlot.AlignedData);
   });

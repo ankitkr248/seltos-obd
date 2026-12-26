@@ -21,6 +21,12 @@ export async function requestAdapterPort(): Promise<SerialPort> {
   return navigator.serial.requestPort({ allowedBluetoothServiceClassIds: [SPP_UUID] });
 }
 
+/** Adapters the user already allowed in the port picker. Needs no click. */
+export async function allowedPorts(): Promise<SerialPort[]> {
+  if (!navigator.serial || !isSecureContextOk()) return [];
+  return navigator.serial.getPorts();
+}
+
 export class WebSerialTransport implements Transport {
   readonly kind = 'serial' as const;
   readonly name: string;

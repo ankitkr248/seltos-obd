@@ -9,17 +9,24 @@ import { LiveTile, useLive } from '../../components/live';
 import { statusFor } from '../../components/StatusBadge';
 import { useAsync, useDashboardData, usePeriodRange } from '../../data/source';
 
+/** Its own component, so live readings do not redraw the charts. */
+function CoolantNow() {
+  const l = useStore(settingsStore).limits;
+  const coolant = useLive().read('coolant');
+  return (
+    <LiveTile label="Coolant now" read={coolant} unit="°C" size="lg" status={statusFor(coolant.value, l.coolantWarnC, l.coolantCriticalC)} note={`Warning at ${l.coolantWarnC} °C, critical at ${l.coolantCriticalC} °C`} />
+  );
+}
+
 export default function Cooling() {
   const { data, version } = useDashboardData();
   const { range } = usePeriodRange();
   const s = useStore(settingsStore);
-  const { read } = useLive();
   const caps = useAsync(() => data.capabilities(), [data, version]);
   const trips = useAsync(() => data.trips(range), [data, version, range.from, range.to]);
   const list = (trips.value ?? []).filter((t) => t.end).sort((a, b) => b.start - a.start);
   const last = list[0];
   const samples = useAsync(() => (last ? data.samples(last.id, 800) : Promise.resolve([])), [data, last?.id]);
-  const coolant = read('coolant');
   const l = s.limits;
 
   if (caps.value?.known && !caps.value.pids.some((p) => p === '05' || p === '67')) return <NotSupported what="coolant temperature" />;
@@ -33,7 +40,7 @@ export default function Cooling() {
 
   return (
     <div className="grid grid-cols-1 gap-gap md:grid-cols-2 xl:grid-cols-3">
-      <LiveTile label="Coolant now" read={coolant} unit="°C" size="lg" status={statusFor(coolant.value, l.coolantWarnC, l.coolantCriticalC)} note={`Warning at ${l.coolantWarnC} °C, critical at ${l.coolantCriticalC} °C`} />
+      <CoolantNow />
       <section className="card">
         <h2 className="text-sm font-medium text-muted">Average warm-up</h2>
         <p className="mt-2 text-3xl font-bold">{duration(avgWarm)}</p>

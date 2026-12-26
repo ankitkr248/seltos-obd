@@ -26,6 +26,8 @@ export interface Settings {
   /** Moving below this 2-minute average speed counts as city, at or above as highway. */
   cityHighwayKmh: number;
   mileageUnit: 'kmpl' | 'l100km';
+  /** Connect to the known adapter and record without any taps while the app is open. */
+  autoConnect: boolean;
 }
 
 const KEY = 'seltos-obd.settings.v1';
@@ -59,7 +61,14 @@ export function defaultSettings(): Settings {
     dataSource: 'auto',
     cityHighwayKmh: 50,
     mileageUnit: 'kmpl',
+    autoConnect: true,
   };
+}
+
+/** Saved settings (this device or a backup) over the defaults, so newer fields are always there. */
+export function withDefaults(saved: Partial<Settings>): Settings {
+  const defaults = defaultSettings();
+  return { ...defaults, ...saved, limits: { ...defaults.limits, ...saved.limits }, ve: { ...defaults.ve, ...saved.ve } };
 }
 
 export function loadSettings(): Settings {
@@ -67,8 +76,7 @@ export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return defaults;
-    const saved = JSON.parse(raw) as Partial<Settings>;
-    return { ...defaults, ...saved, limits: { ...defaults.limits, ...saved.limits }, ve: { ...defaults.ve, ...saved.ve } };
+    return withDefaults(JSON.parse(raw) as Partial<Settings>);
   } catch {
     return defaults;
   }

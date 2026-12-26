@@ -41,7 +41,7 @@ export function TopBar() {
   const siblings = item && item.group.items.length > 1 ? item.group.items : null;
 
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-line bg-page/95 backdrop-blur">
+    <header className="no-print sticky top-0 z-30 border-b border-line bg-page md:bg-page/95 md:backdrop-blur">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <h1 className="truncate">{title}</h1>

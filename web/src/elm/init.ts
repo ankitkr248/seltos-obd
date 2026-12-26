@@ -30,6 +30,11 @@ export interface SetupOptions {
   startProtocol?: string;
   /** Protocol that worked before: tried first when the automatic search fails. */
   preferProtocol?: string;
+  /**
+   * Use only this protocol, with no search even when the car is silent. For a car already known: with the ignition
+   * off, live polling can then start at once and wait for the car, instead of searching for up to a minute.
+   */
+  fixedProtocol?: string;
 }
 
 /** Tried one by one when the automatic search fails: CAN first (every BS6 car in India), then K-line. */
@@ -65,15 +70,16 @@ export async function runSetup(client: ElmClient, opts: SetupOptions = {}): Prom
   const at1 = await client.send('ATAT1', { retry: false });
   if (at1.kind === 'unknown') notes.push('Adapter does not know ATAT1 (normal for some clones)');
 
-  const start = opts.startProtocol && /^[1-9]$/.test(opts.startProtocol) ? opts.startProtocol : '0';
+  const fixed = opts.fixedProtocol && /^[1-9]$/.test(opts.fixedProtocol) ? opts.fixedProtocol : null;
+  const start = fixed ?? (opts.startProtocol && /^[1-9]$/.test(opts.startProtocol) ? opts.startProtocol : '0');
   await client.send(`ATSP${start}`, { retry: false });
 
   const firstTimeout = opts.firstQueryTimeoutMs ?? 10000;
-  const auto0100 = await query0100(client, firstTimeout);
+  const auto0100 = await query0100(client, fixed && Number(fixed) >= 6 ? (opts.fallbackTimeoutMs ?? 5000) : firstTimeout);
   let first0100 = auto0100;
   let forced: string | null = start === '0' ? null : start;
 
-  if (!answered(auto0100)) {
+  if (!answered(auto0100) && !fixed) {
     forced = null;
     // Many cheap clones (often labelled v2.1) cannot always auto-search, though the car answers fine on a fixed
     // protocol. Scanner apps work around it the same way. Order: the protocol that worked last time, the
@@ -135,7 +141,7 @@ export async function runSetup(client: ElmClient, opts: SetupOptions = {}): Prom
     protocolKind,
     obdReachable,
     first0100,
-    protocolSetByHand: obdReachable ? forced : null,
+    protocolSetByHand: obdReachable || fixed ? forced : null,
     notes,
   };
 }

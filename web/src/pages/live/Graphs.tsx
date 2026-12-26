@@ -37,7 +37,7 @@ const WINDOWS = [
 ];
 
 export default function Graphs() {
-  useLiveVersion(); // re-render at most 10 times a second
+  useLiveVersion(); // re-render at most 5 times a second
   const view = useStore(sessionStore);
   const [picked, setPicked] = useState<string[]>(['speed', 'rpm', 'coolant']);
   const [windowMs, setWindowMs] = useState(180_000);

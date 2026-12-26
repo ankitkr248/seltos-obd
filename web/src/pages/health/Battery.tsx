@@ -8,15 +8,30 @@ import { LiveTile, useLive } from '../../components/live';
 import { type Status, StatusBadge } from '../../components/StatusBadge';
 import { useAsync, useDashboardData, usePeriodRange } from '../../data/source';
 
+/** Its own component, so live readings do not redraw the chart. */
+function VoltageNow() {
+  const l = useStore(settingsStore).limits;
+  const { read } = useLive();
+  const voltage = read('voltage');
+  const running = (read('rpm').value ?? 0) > 400;
+  return (
+    <LiveTile
+      label={running ? 'Voltage now (charging)' : 'Voltage now'}
+      read={voltage}
+      unit="V"
+      decimals={2}
+      size="lg"
+      status={voltage.value === null ? null : voltage.value > l.highV ? 'bad' : voltage.value < (running ? l.lowRunningV : l.lowEngineOffV) ? 'warn' : 'good'}
+    />
+  );
+}
+
 export default function Battery() {
   const { data, version } = useDashboardData();
   const { range } = usePeriodRange();
   const s = useStore(settingsStore);
-  const { read } = useLive();
   const trips = useAsync(() => data.trips(range), [data, version, range.from, range.to]);
   const l = s.limits;
-  const voltage = read('voltage');
-  const rpm = read('rpm');
 
   if (trips.loading && !trips.value) return <Loading />;
   const withV = (trips.value ?? []).filter((t) => t.rest_v != null || t.charge_v != null).sort((a, b) => a.start - b.start);
@@ -30,18 +45,10 @@ export default function Battery() {
   const restStatus: Status | null = latest?.rest_v == null ? null : latest.rest_v < l.lowEngineOffV ? 'warn' : 'good';
   const chargeStatus: Status | null =
     latest?.charge_v == null ? null : latest.charge_v > l.highV ? 'bad' : latest.charge_v < l.lowRunningV ? 'warn' : 'good';
-  const running = (rpm.value ?? 0) > 400;
 
   return (
     <div className="grid grid-cols-1 gap-gap md:grid-cols-2 xl:grid-cols-3">
-      <LiveTile
-        label={running ? 'Voltage now (charging)' : 'Voltage now'}
-        read={voltage}
-        unit="V"
-        decimals={2}
-        size="lg"
-        status={voltage.value === null ? null : voltage.value > l.highV ? 'bad' : voltage.value < (running ? l.lowRunningV : l.lowEngineOffV) ? 'warn' : 'good'}
-      />
+      <VoltageNow />
       <section className="card">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-medium text-muted">Engine off, last start</h2>

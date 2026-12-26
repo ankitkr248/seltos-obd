@@ -43,6 +43,7 @@ export interface LiveState {
 export interface LivePersistence {
   onTripStart(trip: TripRecord): void;
   onSamples(rows: SampleRow[]): void;
+  onTripProgress(trip: TripRecord): void;
   onTripEnd(trip: TripRecord, gearObservations: number[]): void;
   onAlert(a: AlertEvent, tripId: number | null): void;
 }
@@ -73,6 +74,7 @@ export class LiveTracker {
     this.recorder = new TripRecorder({
       onStart: (t) => persist.onTripStart(t),
       onSamples: (rows) => persist.onSamples(rows),
+      onProgress: (t) => persist.onTripProgress(t),
       onEnd: (t, obs) => persist.onTripEnd(t, obs),
       onHarsh: (type, value, time, tripId) => this.raise({ type, value, time }, tripId),
     });

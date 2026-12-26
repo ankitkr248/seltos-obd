@@ -2,8 +2,9 @@
 import { Download, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { dataVersion, settingsStore, updateSettings } from '../../app/app';
+import { noteBackup, storageStatus } from '../../app/persistence';
 import { useStore } from '../../app/store';
-import { fmt } from '../../components/format';
+import { dateTime, fmt } from '../../components/format';
 import { importBackup, makeBackup, parseBackup } from '../../data/backup';
 import { rebuildDaily } from '../../data/daily';
 import { hasTripsStore } from '../../data/source';
@@ -58,6 +59,7 @@ function Section(props: { title: string; children: React.ReactNode; className?: 
 export default function SettingsPage() {
   const s = useStore(settingsStore);
   const hasTrips = useStore(hasTripsStore);
+  const saved = useStore(storageStatus);
   const fileInput = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ tone: 'good' | 'bad' | ''; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,6 +72,7 @@ export default function SettingsPage() {
     try {
       const b = await makeBackup(withLocation);
       downloadFile(`seltos-obd-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(b), 'application/json');
+      noteBackup();
       setMsg({ tone: 'good', text: `Exported ${b.trips.length} trips, ${b.refuels.length} fill-ups and ${b.reminders.length} reminders${withLocation ? ', with locations' : ', without locations'}.` });
     } catch (err) {
       setMsg({ tone: 'bad', text: `Export failed: ${err instanceof Error ? err.message : String(err)}` });
@@ -83,10 +86,11 @@ export default function SettingsPage() {
     setMsg(null);
     try {
       const counts = await importBackup(parseBackup(await file.text()), s.cityHighwayKmh);
+      if (counts.settings) updateSettings(counts.settings);
       dataVersion.set((v) => v + 1);
       setMsg({
         tone: 'good',
-        text: `Imported ${counts.trips} trips (${fmt(counts.samples)} samples), ${counts.refuels} fill-ups, ${counts.faults} fault readings and ${counts.reminders} reminders. ${counts.skippedTrips ? `${counts.skippedTrips} trips were already here and were skipped.` : ''}`,
+        text: `Imported ${counts.trips} trips (${fmt(counts.samples)} samples), ${counts.refuels} fill-ups, ${counts.faults} fault readings and ${counts.reminders} reminders. ${counts.skippedTrips ? `${counts.skippedTrips} trips were already here and were skipped.` : ''}${counts.settings ? ' Settings and calibration were restored too.' : ''}`,
       });
     } catch (err) {
       setMsg({ tone: 'bad', text: err instanceof Error ? err.message : String(err) });
@@ -205,6 +209,20 @@ export default function SettingsPage() {
           </select>
         </label>
         <p className="mb-3 text-xs text-muted">{hasTrips ? 'Trips are recorded on this device.' : 'No trips recorded on this device yet.'} Everything stays on this device; nothing is uploaded.</p>
+        <dl className="facts mb-3">
+          <dt>Storage</dt>
+          <dd>
+            {saved.persisted === null
+              ? 'The browser does not say'
+              : saved.persisted
+                ? 'Permanent: the browser will not remove it by itself'
+                : 'Not permanent: the browser may remove it when the disk is full'}
+            {saved.usedBytes !== null && ` · ${fmt(saved.usedBytes / 1e6, 1)} MB used`}
+          </dd>
+          <dt>Last backup</dt>
+          <dd>{saved.lastBackup ? dateTime(saved.lastBackup) : 'Never'}</dd>
+        </dl>
+        <p className="mb-3 text-xs text-muted">Clearing this site's data in the browser deletes your trips. Only a backup file protects against that, or against a lost phone.</p>
         <div className="flex flex-col gap-2">
           <button onClick={() => void exportBackup()} disabled={busy}>
             <Download size={16} aria-hidden /> Export backup (.json)

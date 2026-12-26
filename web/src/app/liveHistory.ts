@@ -14,7 +14,7 @@ const buffers = new Map<string, Point[]>();
 const last = new Map<string, Point>();
 let lastSnapshot: DerivedSnapshot | null = null;
 
-/** Bumped at most 10 times a second (live charts refresh no faster). */
+/** Bumped at most 5 times a second: quick enough to read, light enough for a phone. */
 export const liveVersion = new Store(0);
 let pending = false;
 function bump(): void {
@@ -23,7 +23,7 @@ function bump(): void {
   setTimeout(() => {
     pending = false;
     liveVersion.set((v) => v + 1);
-  }, 100);
+  }, 200);
 }
 
 export function pushReading(key: string, value: number, time: number): void {

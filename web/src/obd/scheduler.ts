@@ -47,6 +47,8 @@ export class PollScheduler {
   /** Last time the car answered with data, and unanswered requests since. */
   private lastAnswer = Date.now();
   private silentInRow = 0;
+  /** False until the first answer: polling can start with the ignition off, when silence says nothing about a PID. */
+  private answered = false;
   private asleep = false;
 
   constructor(private readonly opts: SchedulerOptions) {}
@@ -141,6 +143,7 @@ export class PollScheduler {
   private noteAnswer(): void {
     this.lastAnswer = Date.now();
     this.silentInRow = 0;
+    this.answered = true;
   }
 
   /**
@@ -216,7 +219,7 @@ export class PollScheduler {
           this.silentInRow++;
           // Only drop a PID that never answered while others do; a PID that worked before, or any PID while
           // the whole car is quiet (ignition off), is just missing for now.
-          if (!this.seen.has(def.pid) && Date.now() - this.lastAnswer < 3000) {
+          if (this.answered && !this.seen.has(def.pid) && Date.now() - this.lastAnswer < 3000) {
             this.removed.add(def.pid);
             this.opts.onUnsupported?.(def.pid);
           }
