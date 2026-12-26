@@ -231,9 +231,9 @@ The menu is one list in `menu.ts`. Adding an option means one new line there and
 - **Done when:** nothing overlaps at 360, 768, 1280 and 1920 px wide
 
 ### D5: Android app
-- [ ] D5.1 Same colours, names and icons in Compose
-- [ ] D5.2 Bottom bar and More screen
-- [ ] D5.3 Simple driving view: speed, RPM, coolant, alerts only
+- [x] D5.1 Same colours, names and icons in Compose
+- [x] D5.2 Bottom bar and More screen
+- [x] D5.3 Simple driving view: speed, RPM, coolant, alerts only
 - **Done when:** the app and website show the same totals for the same trip
 
 ## 10. Safety

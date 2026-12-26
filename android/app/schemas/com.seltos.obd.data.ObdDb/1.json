@@ -1,0 +1,446 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "1ae71233a296fc2cbcd51bb2b49f2264",
+    "entities": [
+      {
+        "tableName": "trip",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `start` INTEGER NOT NULL, `end` INTEGER, `distanceKm` REAL NOT NULL, `gpsDistanceKm` REAL, `fuelL` REAL NOT NULL, `fuelRawL` REAL NOT NULL, `idleS` REAL NOT NULL, `maxSpeed` REAL NOT NULL, `harshBrakes` INTEGER NOT NULL, `harshAccels` INTEGER NOT NULL, `incomplete` INTEGER NOT NULL, `gearS` TEXT NOT NULL, `method` TEXT NOT NULL, `estimated` INTEGER NOT NULL, `simulated` INTEGER NOT NULL, `cityS` REAL NOT NULL, `highwayS` REAL NOT NULL, `coastS` REAL NOT NULL, `restV` REAL, `crankV` REAL, `chargeV` REAL, `coolantStart` REAL, `coolantMax` REAL, `warmupS` REAL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "start",
+            "columnName": "start",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "end",
+            "columnName": "end",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "distanceKm",
+            "columnName": "distanceKm",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gpsDistanceKm",
+            "columnName": "gpsDistanceKm",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "fuelL",
+            "columnName": "fuelL",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fuelRawL",
+            "columnName": "fuelRawL",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "idleS",
+            "columnName": "idleS",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxSpeed",
+            "columnName": "maxSpeed",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "harshBrakes",
+            "columnName": "harshBrakes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "harshAccels",
+            "columnName": "harshAccels",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "incomplete",
+            "columnName": "incomplete",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gearS",
+            "columnName": "gearS",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "method",
+            "columnName": "method",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estimated",
+            "columnName": "estimated",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simulated",
+            "columnName": "simulated",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cityS",
+            "columnName": "cityS",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "highwayS",
+            "columnName": "highwayS",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "coastS",
+            "columnName": "coastS",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "restV",
+            "columnName": "restV",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "crankV",
+            "columnName": "crankV",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "chargeV",
+            "columnName": "chargeV",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "coolantStart",
+            "columnName": "coolantStart",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "coolantMax",
+            "columnName": "coolantMax",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "warmupS",
+            "columnName": "warmupS",
+            "affinity": "REAL"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "sample",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `tripId` INTEGER NOT NULL, `time` INTEGER NOT NULL, `speed` REAL, `rpm` REAL, `map` REAL, `maf` REAL, `coolant` REAL, `voltage` REAL, `throttle` REAL, `load` REAL, `fuelLph` REAL, `gear` INTEGER, `lat` REAL, `lon` REAL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tripId",
+            "columnName": "tripId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "time",
+            "columnName": "time",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "speed",
+            "columnName": "speed",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "rpm",
+            "columnName": "rpm",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "map",
+            "columnName": "map",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "maf",
+            "columnName": "maf",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "coolant",
+            "columnName": "coolant",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "voltage",
+            "columnName": "voltage",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "throttle",
+            "columnName": "throttle",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "load",
+            "columnName": "load",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "fuelLph",
+            "columnName": "fuelLph",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "gear",
+            "columnName": "gear",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lat",
+            "columnName": "lat",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "lon",
+            "columnName": "lon",
+            "affinity": "REAL"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_sample_tripId",
+            "unique": false,
+            "columnNames": [
+              "tripId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_sample_tripId` ON `${TABLE_NAME}` (`tripId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "refuel",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `date` TEXT NOT NULL, `litres` REAL NOT NULL, `price` REAL, `fullTank` INTEGER NOT NULL, `appLitres` REAL, `distanceKm` REAL, `factorBefore` REAL NOT NULL, `factorAfter` REAL NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "date",
+            "columnName": "date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "litres",
+            "columnName": "litres",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "price",
+            "columnName": "price",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "fullTank",
+            "columnName": "fullTank",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "appLitres",
+            "columnName": "appLitres",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "distanceKm",
+            "columnName": "distanceKm",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "factorBefore",
+            "columnName": "factorBefore",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "factorAfter",
+            "columnName": "factorAfter",
+            "affinity": "REAL",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "fault",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `time` TEXT NOT NULL, `stored` TEXT NOT NULL, `pending` TEXT NOT NULL, `permanent` TEXT NOT NULL, `freezeFrame` TEXT, `mil` INTEGER, `monitors` TEXT NOT NULL, `distanceSinceClearKm` REAL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "time",
+            "columnName": "time",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stored",
+            "columnName": "stored",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pending",
+            "columnName": "pending",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "permanent",
+            "columnName": "permanent",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "freezeFrame",
+            "columnName": "freezeFrame",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "mil",
+            "columnName": "mil",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "monitors",
+            "columnName": "monitors",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "distanceSinceClearKm",
+            "columnName": "distanceSinceClearKm",
+            "affinity": "REAL"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "alert",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `time` INTEGER NOT NULL, `type` TEXT NOT NULL, `value` REAL NOT NULL, `tripId` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "time",
+            "columnName": "time",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "value",
+            "columnName": "value",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tripId",
+            "columnName": "tripId",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_alert_tripId",
+            "unique": false,
+            "columnNames": [
+              "tripId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_alert_tripId` ON `${TABLE_NAME}` (`tripId`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1ae71233a296fc2cbcd51bb2b49f2264')"
+    ]
+  }
+}

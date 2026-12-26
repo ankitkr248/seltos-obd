@@ -7,7 +7,7 @@ See [PLAN.md](PLAN.md) for the adapter, data and trips, and [DASHBOARD_PLAN.md](
 |---|---|---|
 | `shared/` | PID list, fault code text, Seltos settings, test vectors used by both apps | Done |
 | `web/` | Website (TypeScript, React, Vite) with a simulated Seltos | Phases 1 and 2, dashboard D1 to D4 built |
-| `android/` | Kotlin + Jetpack Compose app | Waiting on the in-car gate (PLAN section 2) |
+| `android/` | Kotlin + Jetpack Compose app | Built and tested with the simulated car; not yet with the real adapter. See [android/README.md](android/README.md) |
 
 ## Website
 
@@ -27,6 +27,13 @@ npm run lint
   Seltos 2026 as tested (coolant on PID 67 only), ignition off and on again, unsupported car.
 - **Real adapter:** pair the ELM327 in Bluetooth settings first, then *Connect adapter* in Chrome or Edge.
   Web Serial needs `localhost` or HTTPS.
+- **Recording drives:** pick the adapter once. After that, opening the app connects to it and records by itself
+  (Connect → *Connect and record automatically*). A trip starts when the engine runs and is saved every 10 s, so a closed
+  tab loses 10 s at most. Keep the app open on the screen: a browser cannot record in the background or with the phone locked.
+  The Android app can.
+- **Where the data is:** in this browser, on this device, for this address. `localhost:5173` and the GitHub Pages site keep
+  separate data, so always use the same one. Settings → Data shows whether the browser keeps it permanently and when the
+  last backup was made. *Export backup* also holds the settings and tank calibration.
 - **Logs:** the app saves every adapter command and reply, status change and error on the device. Connect →
   *Share logs & data* sends a readable log (`.txt`) and the data (`.json`: reports, faults, alerts, recent trips,
   settings) through the phone's share sheet, or *Download files* saves them. VIN hidden, no GPS positions.

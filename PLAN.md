@@ -347,12 +347,12 @@ Leave a cell empty when there is no reading; never write 0. The VIN is not inclu
 - **Done when:** the report shows Full or Partial and the readings match the car
 
 ### Phase 4: Android app (Android Studio)
-- [ ] 4.1 New Compose project; copy `shared/` into assets during the build
-- [ ] 4.2 Port the engine to Kotlin and pass the same test cases
-- [ ] 4.3 Simulator, then Bluetooth connection
-- [ ] 4.4 Dashboard, compatibility and faults screens
-- [ ] 4.5 Foreground service, trips, GPS
-- [ ] 4.6 Alerts, CSV export, settings
+- [x] 4.1 New Compose project; copy `shared/` into assets during the build
+- [x] 4.2 Port the engine to Kotlin and pass the same test cases
+- [ ] 4.3 Simulator (done), then Bluetooth connection (written, not yet tried with the adapter)
+- [x] 4.4 Dashboard, compatibility and faults screens
+- [ ] 4.5 Foreground service, trips (done), GPS (written, not yet tried on a drive)
+- [x] 4.6 Alerts, CSV export, settings
 - **Done when:** a 30-minute trip records with the screen off and survives one lost connection
 
 ### Phase 5: tuning on the road
