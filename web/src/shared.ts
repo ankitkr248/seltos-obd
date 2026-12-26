@@ -16,6 +16,7 @@ export type FormulaId =
   | 'uint16_div1000'
   | 'lambda'
   | 'fuel_trim'
+  | 'coolant_ab'
   | 'fuel_system_status'
   | 'monitor_status';
 
@@ -30,6 +31,8 @@ export interface PidDef {
   max?: number;
   refresh: Refresh;
   decimals?: number;
+  /** Read only when the car does not support this other PID. */
+  fallbackFor?: string;
 }
 
 export interface FuelProps {
@@ -75,7 +78,8 @@ export interface VehicleConfig {
 export const PIDS: PidDef[] = pidsJson.service01 as unknown as PidDef[];
 export const SUPPORT_BLOCKS: string[] = pidsJson.supportBlocks;
 export const PID_BY_HEX: Record<string, PidDef> = Object.fromEntries(PIDS.map((p) => [p.pid, p]));
-export const PID_BY_KEY: Record<string, PidDef> = Object.fromEntries(PIDS.map((p) => [p.key, p]));
+// Fallback PIDs share their key with the main one; the main one is listed here.
+export const PID_BY_KEY: Record<string, PidDef> = Object.fromEntries(PIDS.filter((p) => !p.fallbackFor).map((p) => [p.key, p]));
 
 export const VEHICLE: VehicleConfig = vehicleJson as unknown as VehicleConfig;
 

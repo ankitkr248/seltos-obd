@@ -101,6 +101,12 @@ export function applyFormula(formula: FormulaId, data: number[]): number | null 
       return (2 * ab) / 65536;
     case 'fuel_trim':
       return (100 * a) / 128 - 100;
+    case 'coolant_ab': {
+      // PID 67: A says which sensors are fitted (bit 0 = sensor A in B, bit 1 = sensor B in C).
+      if (a & 0x01) return b - 40;
+      if (a & 0x02) return (data[2] ?? 0) - 40;
+      return null;
+    }
     case 'fuel_system_status':
       return a;
     case 'monitor_status':

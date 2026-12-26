@@ -81,6 +81,18 @@ describe('simulated Seltos', () => {
     await session.disconnect();
   });
 
+  it('Seltos 2026: coolant from PID 67 counts as coolant, report is Full', async () => {
+    const { session, report, readings } = await runScenario('seltos_2026', 600);
+    expect(report.supportedPids).toContain('67');
+    expect(report.supportedPids).not.toContain('05');
+    expect(report.result).toBe('Full');
+    const coolant = readings.filter((r) => r.key === 'coolant');
+    expect(coolant.length).toBeGreaterThan(0);
+    expect(coolant[0].pid).toBe('67');
+    expect(coolant[0].value).toBeGreaterThan(80);
+    await session.disconnect();
+  });
+
   it('slow clone: ignores ? for ATAT1 and still connects', async () => {
     const { session, setup, report } = await runScenario('slow_clone', 200);
     expect(setup.notes.join(' ')).toMatch(/ATAT1/);

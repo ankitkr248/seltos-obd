@@ -23,7 +23,8 @@ npm run lint
 ```
 
 - **Simulator:** Connect → pick a scenario → *Use simulated Seltos*. Scenarios: cold start, city, highway, coasting,
-  overheating, weak battery, fault P0301, lost connection, slow clone, unsupported car.
+  overheating, weak battery, fault P0301, lost connection, slow clone, clone with broken auto search,
+  Seltos 2026 as tested (coolant on PID 67 only), unsupported car.
 - **Real adapter:** pair the ELM327 in Bluetooth settings first, then *Connect adapter* in Chrome or Edge.
   Web Serial needs `localhost` or HTTPS.
 - **Logs:** the app saves every adapter command and reply, status change and error on the device. Connect →

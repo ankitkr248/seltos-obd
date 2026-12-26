@@ -11,6 +11,7 @@ export type ScenarioId =
   | 'lost_connection'
   | 'slow_clone'
   | 'broken_auto_search'
+  | 'seltos_2026'
   | 'unsupported_car';
 
 export interface Scenario {
@@ -33,6 +34,8 @@ export interface Scenario {
   slowClone?: boolean;
   /** Clone whose ATSP0 search always ends in UNABLE TO CONNECT; ATSP6 works. */
   brokenAutoSearch?: boolean;
+  /** Coolant on PID 67 only, as the real 2026 Seltos (26 Dec 2026 test). */
+  coolantPid67?: boolean;
   unsupportedCar?: boolean;
 }
 
@@ -140,6 +143,16 @@ export const SCENARIOS: Scenario[] = [
     coolantTargetC: 90,
     slowClone: true,
     brokenAutoSearch: true,
+  },
+  {
+    id: 'seltos_2026',
+    label: 'Seltos 2026 (as tested)',
+    description: 'As the real car answered on 26 Dec 2026: v2.1 clone, coolant only on PID 67, not 05.',
+    targetSpeed: cityProfile,
+    startCoolantC: 88,
+    coolantTargetC: 90,
+    slowClone: true,
+    coolantPid67: true,
   },
   {
     id: 'unsupported_car',

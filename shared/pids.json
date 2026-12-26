@@ -1,5 +1,5 @@
 {
-  "$comment": "Service 01 readings used by both apps. A and B are the first and second data bytes after the mode and PID bytes. 'formula' is an id implemented identically in web/src/obd/decode.ts and the Android port. Values outside min..max are discarded as bad reads.",
+  "$comment": "Service 01 readings used by both apps. A and B are the first and second data bytes after the mode and PID bytes. 'formula' is an id implemented identically in web/src/obd/decode.ts and the Android port. Values outside min..max are discarded as bad reads. 'fallbackFor': read this PID only when the car does not support that one (the 2026 Seltos has 67 but not 05).",
   "service01": [
     { "pid": "0C", "key": "rpm", "name": "Engine speed", "unit": "rpm", "bytes": 2, "formula": "uint16_div4", "min": 0, "max": 16383.75, "refresh": "fast", "decimals": 0 },
     { "pid": "0D", "key": "speed", "name": "Vehicle speed", "unit": "km/h", "bytes": 1, "formula": "uint8", "min": 0, "max": 255, "refresh": "fast", "decimals": 0 },
@@ -13,6 +13,7 @@
     { "pid": "06", "key": "stft", "name": "Short fuel trim", "unit": "%", "bytes": 1, "formula": "fuel_trim", "min": -100, "max": 99.22, "refresh": "medium", "decimals": 2 },
     { "pid": "07", "key": "ltft", "name": "Long fuel trim", "unit": "%", "bytes": 1, "formula": "fuel_trim", "min": -100, "max": 99.22, "refresh": "medium", "decimals": 2 },
     { "pid": "05", "key": "coolant", "name": "Coolant", "unit": "°C", "bytes": 1, "formula": "uint8_minus40", "min": -40, "max": 215, "refresh": "slow", "decimals": 0 },
+    { "pid": "67", "key": "coolant", "name": "Coolant (sensor A/B)", "unit": "°C", "bytes": 3, "formula": "coolant_ab", "min": -40, "max": 215, "refresh": "slow", "decimals": 0, "fallbackFor": "05" },
     { "pid": "0F", "key": "iat", "name": "Intake air", "unit": "°C", "bytes": 1, "formula": "uint8_minus40", "min": -40, "max": 215, "refresh": "slow", "decimals": 0 },
     { "pid": "46", "key": "ambient", "name": "Outside air", "unit": "°C", "bytes": 1, "formula": "uint8_minus40", "min": -40, "max": 215, "refresh": "slow", "decimals": 0 },
     { "pid": "42", "key": "moduleVoltage", "name": "Control module voltage", "unit": "V", "bytes": 2, "formula": "uint16_div1000", "min": 0, "max": 65.535, "refresh": "slow", "decimals": 1 },

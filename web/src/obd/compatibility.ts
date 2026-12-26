@@ -35,10 +35,11 @@ export interface CompatOptions {
   measureMs?: number;
 }
 
-const KEY_PIDS: { pid: string; name: string }[] = [
-  { pid: '0C', name: 'RPM' },
-  { pid: '0D', name: 'speed' },
-  { pid: '05', name: 'coolant' },
+/** A key reading counts as available when the car supports any of its PIDs. */
+const KEY_PIDS: { pids: string[]; name: string }[] = [
+  { pids: ['0C'], name: 'RPM' },
+  { pids: ['0D'], name: 'speed' },
+  { pids: ['05', '67'], name: 'coolant' },
 ];
 
 export function maskVin(vin: string | null): string {
@@ -112,13 +113,24 @@ export async function runCompatibilityCheck(
     const start = Date.now();
     let count = 0;
     let timeouts = 0;
+    let lastOk = start;
     while (Date.now() - start < measureMs && timeouts < 3) {
-      const r = await safe('Speed test', () => queryPid(client, '0C'), null);
-      if (r === null) timeouts++;
-      else if (r.status === 'ok') count++;
+      try {
+        const r = await queryPid(client, '0C');
+        if (r.status === 'ok') {
+          count++;
+          lastOk = Date.now();
+        }
+      } catch (err) {
+        if (!(err instanceof TimeoutError)) throw err;
+        timeouts++;
+      }
     }
-    readingsPerSecond = Math.round((count / ((Date.now() - start) / 1000)) * 10) / 10;
-    if (readingsPerSecond < 5) notes.push('Slow adapter: fewer fast readings will be requested.');
+    // Rate over the time of the good replies: a dropped reply's 2 s timeout is not the adapter's speed.
+    if (count > 0) readingsPerSecond = Math.round((count / Math.max(0.001, (lastOk - start) / 1000)) * 10) / 10;
+    if (timeouts > 0) notes.push(`Speed test: ${timeouts} repl${timeouts === 1 ? 'y' : 'ies'} dropped by the adapter`);
+    if (count === 0) notes.push('Speed test: no reply from the adapter');
+    else if (readingsPerSecond !== null && readingsPerSecond < 5) notes.push('Slow adapter: fewer fast readings will be requested.');
   }
 
   const mileageMethod = service01 ? chooseMethod(supported) : 'none';
@@ -176,7 +188,7 @@ function verdict(
       nextStep: 'This version reads service 01 only. A CAN FD adapter may give full access.',
     };
   }
-  const missing = KEY_PIDS.filter((k) => !supported.has(k.pid)).map((k) => k.name);
+  const missing = KEY_PIDS.filter((k) => !k.pids.some((p) => supported.has(p))).map((k) => k.name);
   if (missing.length === 0 && method !== 'none') {
     return {
       result: 'Full',
@@ -205,7 +217,8 @@ const ESSENTIAL_FAST = ['0C', '0D', '0B', '10', '5E'];
  */
 export function planPids(report: CompatibilityReport) {
   const slow = report.readingsPerSecond !== null && report.readingsPerSecond < 5;
-  return PIDS.filter((p) => report.supportedPids.includes(p.pid)).map((p) =>
+  const has = (pid: string) => report.supportedPids.includes(pid);
+  return PIDS.filter((p) => has(p.pid) && !(p.fallbackFor && has(p.fallbackFor))).map((p) =>
     slow && p.refresh === 'fast' && !ESSENTIAL_FAST.includes(p.pid) ? { ...p, refresh: 'medium' as const } : p,
   );
 }

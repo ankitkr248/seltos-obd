@@ -364,25 +364,30 @@ export class SimulatorTransport implements Transport {
     return [(letter << 6) | (digit << 4) | (rest >> 8), rest & 0xff];
   }
 
+  /** The 2026 Seltos answers coolant on PID 67 (sensor A/B) and not on 05. */
+  private get supported(): string[] {
+    return this.scenario.coolantPid67 ? [...SUPPORTED.filter((p) => p !== '05'), '67'] : SUPPORTED;
+  }
+
   private supportMask(base: number): number[] {
     const mask = [0, 0, 0, 0];
     const set = (pid: number) => {
       const i = pid - base - 1;
       if (i >= 0 && i < 32) mask[i >> 3] |= 0x80 >> (i & 7);
     };
-    for (const p of SUPPORTED) set(parseInt(p, 16));
-    const maxSupported = Math.max(...SUPPORTED.map((p) => parseInt(p, 16)));
+    for (const p of this.supported) set(parseInt(p, 16));
+    const maxSupported = Math.max(...this.supported.map((p) => parseInt(p, 16)));
     if (maxSupported > base + 0x20) set(base + 0x20);
     return mask;
   }
 
   private pidBytes(pid: number): number[] | null {
     if (pid % 0x20 === 0) {
-      const maxSupported = Math.max(...SUPPORTED.map((p) => parseInt(p, 16)));
+      const maxSupported = Math.max(...this.supported.map((p) => parseInt(p, 16)));
       return pid <= maxSupported ? this.supportMask(pid) : null;
     }
     const hex = pid.toString(16).toUpperCase().padStart(2, '0');
-    if (!SUPPORTED.includes(hex)) return null;
+    if (!this.supported.includes(hex)) return null;
     const c = this.car;
     const temp = (v: number) => [clamp(Math.round(v + 40), 0, 255)];
     const pct = (v: number) => [clamp(Math.round((v * 255) / 100), 0, 255)];
@@ -399,6 +404,8 @@ export class SimulatorTransport implements Transport {
         return pct(c.load);
       case '05':
         return temp(c.coolant);
+      case '67':
+        return [0x01, ...temp(c.coolant), 0];
       case '06':
         return trim(c.stft);
       case '07':

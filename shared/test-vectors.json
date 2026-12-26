@@ -5,6 +5,8 @@
     { "reply": "410D50", "pid": "0D", "expected": 80, "tolerance": 0.001, "text": "80 km/h" },
     { "reply": "411004B0", "pid": "10", "expected": 12.0, "tolerance": 0.001, "text": "12.00 g/s" },
     { "reply": "41055A", "pid": "05", "expected": 50, "tolerance": 0.001, "text": "50 °C" },
+    { "reply": "416701820000", "pid": "67", "expected": 90, "tolerance": 0.001, "text": "90 °C (PID 67, sensor A)" },
+    { "reply": "416702007D", "pid": "67", "expected": 85, "tolerance": 0.001, "text": "85 °C (PID 67, only sensor B)" },
     { "reply": "414237DC", "pid": "42", "expected": 14.3, "tolerance": 0.001, "text": "14.3 V" },
     { "reply": "41448000", "pid": "44", "expected": 1.0, "tolerance": 0.0005, "text": "Lambda 1.000" },
     { "reply": "415E0055", "pid": "5E", "expected": 4.25, "tolerance": 0.001, "text": "4.25 L/h" },

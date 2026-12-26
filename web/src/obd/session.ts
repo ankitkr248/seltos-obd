@@ -193,8 +193,9 @@ export class ObdSession {
         try {
           const setup = await runSetup(client, this.setupOptions(this.setup));
           if (setup.obdReachable) return restored(setup);
-        } catch {
-          /* try again */
+          this.emit('log', { time: Date.now(), dir: 'info', text: `restart setup ${i}: car did not answer` });
+        } catch (err) {
+          this.emit('log', { time: Date.now(), dir: 'info', text: `restart setup ${i} failed: ${String(err)}` });
         }
       }
     }
@@ -209,8 +210,9 @@ export class ObdSession {
         await transport.open();
         const setup = await runSetup(client, this.setupOptions(this.setup));
         if (setup.obdReachable) return restored(setup);
-      } catch {
-        /* next attempt */
+        this.emit('log', { time: Date.now(), dir: 'info', text: 'reconnected to the adapter, but the car did not answer' });
+      } catch (err) {
+        this.emit('log', { time: Date.now(), dir: 'info', text: `reconnect failed: ${String(err)}` });
       }
     }
     this.setStatus('lost', 'Could not reconnect');
