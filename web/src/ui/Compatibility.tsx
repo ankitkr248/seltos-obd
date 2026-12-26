@@ -74,7 +74,7 @@ export function Compatibility(props: { onOpenDashboard: () => void; onConnect: (
               <strong>Next step:</strong> {report.nextStep}
             </p>
             {report.result !== 'Not compatible' && report.service01 && (
-              <button className="primary" onClick={open} disabled={view.status === 'live'}>
+              <button className="primary" onClick={open} disabled={view.status === 'live' || view.status === 'ignitionOff'}>
                 Open dashboard
               </button>
             )}

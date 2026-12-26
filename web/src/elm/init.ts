@@ -28,6 +28,8 @@ export interface SetupOptions {
   fallbackTimeoutMs?: number;
   /** Start with this protocol instead of the automatic search (a reconnect after it was found by hand). */
   startProtocol?: string;
+  /** Protocol that worked before: tried first when the automatic search fails. */
+  preferProtocol?: string;
 }
 
 /** Tried one by one when the automatic search fails: CAN first (every BS6 car in India), then K-line. */
@@ -73,16 +75,31 @@ export async function runSetup(client: ElmClient, opts: SetupOptions = {}): Prom
 
   if (!answered(auto0100)) {
     forced = null;
-    // Many cheap clones (often labelled v2.1) cannot auto-search, though the car answers fine on a fixed
-    // protocol. Scanner apps work around it the same way: ask once more, then set each protocol by hand.
+    // Many cheap clones (often labelled v2.1) cannot always auto-search, though the car answers fine on a fixed
+    // protocol. Scanner apps work around it the same way. Order: the protocol that worked last time, the
+    // automatic search once more, then every protocol by hand.
     notes.push(`${start === '0' ? 'Automatic search' : `ATSP${start}`} answered ${describe(auto0100)}`);
-    const again = await query0100(client, firstTimeout);
-    if (answered(again)) {
+    const prefer = opts.preferProtocol && /^[1-9]$/.test(opts.preferProtocol) && opts.preferProtocol !== start ? opts.preferProtocol : null;
+    if (prefer) {
+      // The protocol that worked last time, straight away.
+      await client.send(`ATSP${prefer}`, { retry: false });
+      const r = await query0100(client, Number(prefer) >= 6 ? (opts.fallbackTimeoutMs ?? 5000) : firstTimeout);
+      if (answered(r)) {
+        first0100 = r;
+        forced = prefer;
+        notes.push(`Found with the protocol that worked last time: ${PROTOCOL_NAMES[prefer]} (ATSP${prefer})`);
+      } else {
+        notes.push(`ATSP${prefer} ${PROTOCOL_NAMES[prefer]} (worked last time): ${describe(r)}`);
+        await client.send(`ATSP${start}`, { retry: false });
+      }
+    }
+    const again = forced ? null : await query0100(client, firstTimeout);
+    if (again && answered(again)) {
       first0100 = again;
       forced = start === '0' ? null : start;
       notes.push('The second 0100 answered: the adapter needed a second try');
-    } else {
-      for (const p of PROTOCOL_FALLBACK) {
+    } else if (again) {
+      for (const p of PROTOCOL_FALLBACK.filter((x) => x !== prefer)) {
         await client.send(`ATSP${p}`, { retry: false });
         const r = await query0100(client, Number(p) >= 6 ? (opts.fallbackTimeoutMs ?? 5000) : firstTimeout);
         if (answered(r)) {

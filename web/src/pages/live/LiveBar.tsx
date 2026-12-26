@@ -43,6 +43,14 @@ export function LiveBar(props: { hasValues: boolean }) {
         </Link>
       </>
     );
+  } else if (view.status === 'ignitionOff') {
+    // The screen may sleep now: keepScreenOn stays off unless live or reconnecting.
+    body = (
+      <span>
+        Ignition off: the car is not answering, so live data is paused. The app checks every few seconds and carries on when the
+        ignition is back on. Values below are the last ones read.
+      </span>
+    );
   } else if (view.status === 'recovering') {
     body = <span>Adapter not answering, reconnecting… Values below are the last ones read.</span>;
   } else {
