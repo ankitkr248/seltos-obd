@@ -1,0 +1,94 @@
+{
+  "$comment": "Shared test cases. The web app (vitest) and the Android app (JUnit) must both pass every entry. Hex strings have no spaces and no header unless stated.",
+  "pids": [
+    { "reply": "410C1AF8", "pid": "0C", "expected": 1726, "tolerance": 0.001, "text": "1726 RPM" },
+    { "reply": "410D50", "pid": "0D", "expected": 80, "tolerance": 0.001, "text": "80 km/h" },
+    { "reply": "411004B0", "pid": "10", "expected": 12.0, "tolerance": 0.001, "text": "12.00 g/s" },
+    { "reply": "41055A", "pid": "05", "expected": 50, "tolerance": 0.001, "text": "50 °C" },
+    { "reply": "414237DC", "pid": "42", "expected": 14.3, "tolerance": 0.001, "text": "14.3 V" },
+    { "reply": "41448000", "pid": "44", "expected": 1.0, "tolerance": 0.0005, "text": "Lambda 1.000" },
+    { "reply": "415E0055", "pid": "5E", "expected": 4.25, "tolerance": 0.001, "text": "4.25 L/h" },
+    { "reply": "410683", "pid": "06", "expected": 2.34, "tolerance": 0.005, "text": "+2.34 %" },
+    { "reply": "411133", "pid": "11", "expected": 20, "tolerance": 0.001, "text": "20 %" }
+  ],
+  "dtc": [
+    { "reply": "43010301", "can": true, "expected": ["P0301"], "text": "CAN: 43, count, code" },
+    { "reply": "4300", "can": true, "expected": [] },
+    { "reply": "430203010420", "can": true, "expected": ["P0301", "P0420"] },
+    { "reply": "4701C123", "can": true, "expected": ["U0123"] },
+    { "reply": "43030104200000", "can": false, "expected": ["P0301", "P0420"], "text": "Older protocols: 3 codes per line, no count" }
+  ],
+  "raw": [
+    {
+      "name": "CAN 11-bit, headers on, padded",
+      "protocol": "6", "headers": true, "command": "010C",
+      "raw": "7E804410C1AF8AAAAAA\r\r>",
+      "expectedKind": "ok", "expectedEcu": "7E8", "expectedData": "410C1AF8"
+    },
+    {
+      "name": "Echo on, spaces on",
+      "protocol": "6", "headers": true, "command": "010D",
+      "raw": "010D\r7E8 03 41 0D 50 AA AA AA AA\r\r>",
+      "expectedKind": "ok", "expectedEcu": "7E8", "expectedData": "410D50"
+    },
+    {
+      "name": "Two computers answer 0100; pick the engine",
+      "protocol": "6", "headers": true, "command": "0100",
+      "raw": "SEARCHING...\r7EB06410080000001AA\r7E8064100BE3FA813AA\r\r>",
+      "expectedKind": "ok", "expectedEcu": "7E8", "expectedData": "4100BE3FA813"
+    },
+    {
+      "name": "VIN, multi-frame, headers on",
+      "protocol": "6", "headers": true, "command": "0902",
+      "raw": "7E8101449020153494D\r7E82153454C544F5332\r7E82236303030303031\r\r>",
+      "expectedKind": "ok", "expectedEcu": "7E8", "expectedData": "49020153494D53454C544F533236303030303031",
+      "expectedVin": "SIMSELTOS26000001"
+    },
+    {
+      "name": "VIN, multi-frame, headers off",
+      "protocol": "6", "headers": false, "command": "0902",
+      "raw": "014\r0: 49 02 01 53 49 4D\r1: 53 45 4C 54 4F 53 32\r2: 36 30 30 30 30 30 31\r\r>",
+      "expectedKind": "ok", "expectedEcu": "", "expectedData": "49020153494D53454C544F533236303030303031",
+      "expectedVin": "SIMSELTOS26000001"
+    },
+    {
+      "name": "CAN 29-bit",
+      "protocol": "7", "headers": true, "command": "010C",
+      "raw": "18DAF11004410C1AF8AAAAAA\r\r>",
+      "expectedKind": "ok", "expectedEcu": "18DAF110", "expectedData": "410C1AF8"
+    },
+    {
+      "name": "ISO 9141-2 with checksum",
+      "protocol": "3", "headers": true, "command": "010C",
+      "raw": "486B10410C1AF822\r\r>",
+      "expectedKind": "ok", "expectedEcu": "486B10", "expectedData": "410C1AF8"
+    },
+    { "name": "Not supported", "protocol": "6", "headers": true, "command": "015E", "raw": "NO DATA\r\r>", "expectedKind": "nodata" },
+    { "name": "No protocol", "protocol": "0", "headers": true, "command": "0100", "raw": "SEARCHING...\rUNABLE TO CONNECT\r\r>", "expectedKind": "unable" },
+    { "name": "Bus mismatch", "protocol": "6", "headers": true, "command": "010C", "raw": "CAN ERROR\r\r>", "expectedKind": "canError" },
+    { "name": "Too much data", "protocol": "6", "headers": true, "command": "010C", "raw": "BUFFER FULL\r\r>", "expectedKind": "bufferFull" },
+    { "name": "Sent too early", "protocol": "6", "headers": true, "command": "010C", "raw": "STOPPED\r\r>", "expectedKind": "stopped" },
+    { "name": "Clone does not know the command", "protocol": "6", "headers": true, "command": "ATAT1", "raw": "?\r\r>", "expectedKind": "unknown" }
+  ],
+  "fuel": [
+    {
+      "name": "MAF 12 g/s at 80 km/h",
+      "method": "maf", "fuel": "E20", "lambda": 1,
+      "maf": 12, "speed": 80,
+      "expectedLph": 4.24, "expectedKmpl": 18.9
+    },
+    {
+      "name": "Speed-density at 80 km/h",
+      "method": "speedDensity", "fuel": "E20", "lambda": 1,
+      "rpm": 2200, "map": 55, "iat": 40, "ve": 0.8, "speed": 80,
+      "expectedMaf": 13.44, "expectedLph": 4.75, "expectedKmpl": 16.9
+    },
+    {
+      "name": "Speed-density at idle",
+      "method": "speedDensity", "fuel": "E20", "lambda": 1,
+      "rpm": 750, "map": 33, "iat": 45, "ve": 0.6, "speed": 0,
+      "expectedMaf": 2.03, "expectedLph": 0.72, "expectedKmpl": null
+    }
+  ],
+  "tolerances": { "maf": 0.005, "lph": 0.005, "kmpl": 0.05 }
+}

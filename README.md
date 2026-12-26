@@ -1,0 +1,49 @@
+# Seltos OBD
+
+Read-only OBD-II dashboard for a Kia Seltos 2026 1.5 petrol 6MT through an ELM327 Bluetooth Classic adapter.
+See [PLAN.md](PLAN.md) for the full plan.
+
+| Folder | What | Status |
+|---|---|---|
+| `shared/` | PID list, fault code text, Seltos settings, test vectors used by both apps | Done |
+| `web/` | Website (TypeScript, React, Vite) with a simulated Seltos | Phases 1 and 2 built |
+| `android/` | Kotlin + Jetpack Compose app | Waiting on the in-car gate (PLAN section 2) |
+
+## Website
+
+Needs Node.js LTS. Open `web/` in VS Code.
+
+```bash
+cd web
+npm install
+npm run dev      # http://localhost:5173
+npm test         # shared test vectors, engine, simulator scenarios
+npm run build    # typecheck + production build in web/dist
+npm run lint
+```
+
+- **Simulator:** Connect → pick a scenario → *Use simulated Seltos*. Scenarios: cold start, city, highway, coasting,
+  overheating, weak battery, fault P0301, lost connection, slow clone, unsupported car.
+- **Real adapter:** pair the ELM327 in Bluetooth settings first, then *Connect adapter* in Chrome or Edge.
+  Web Serial needs `localhost` or HTTPS.
+- **On an Android phone:** USB debugging on, cable in, `adb reverse tcp:5173 tcp:5173`, then open
+  `http://localhost:5173` in Chrome on the phone.
+
+### Code map (`web/src`)
+
+| Folder | Contents |
+|---|---|
+| `transport/` | `Transport` interface, `WebSerial` (real adapter), `Simulator` + `simScenarios` |
+| `elm/` | `ElmClient` (one command at a time, `>` prompt, timeouts), `init` (setup sequence), `parser`, `commands` (allow-list) |
+| `obd/` | `decode`, `dtc`, `queries`, `scheduler` (fast/medium/slow polling), `compatibility`, `session` (recovery), `gear`, `alerts` |
+| `trip/` | `fuel` (5E / MAF / speed-density, coasting, calibration), `tripRecorder`, `storage` (IndexedDB), `csv`, `settings` |
+| `app/` | Wiring between the session, live state, storage and React |
+| `ui/` | Screens: Connect, Compatibility, Dashboard, Faults, Trips, Settings |
+
+Everything below `ui/` and `app/` is plain TypeScript with no browser UI, so the Android port can mirror it file by file.
+
+## Safety
+
+The app only reads. The single exception is clearing fault codes (service 04), which needs three confirmations,
+the engine off, and the car parked. Every command is checked against an allow-list before it is sent.
+Trips, VIN and settings stay on the device.

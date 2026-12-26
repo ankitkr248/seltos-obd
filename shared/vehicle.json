@@ -1,0 +1,47 @@
+{
+  "$comment": "Starting values for the Kia Seltos 2026 1.5 NA petrol 6MT (PLAN.md section 8). Adjust after real drives. These are not Kia limits; the owner's manual takes priority.",
+  "name": "Kia Seltos 2026 1.5 petrol 6MT",
+  "displacementL": 1.497,
+  "ve": { "driving": 0.8, "idle": 0.6, "idleMaxRpm": 1300, "idleMaxSpeedKmh": 3 },
+  "coolant": { "warnC": 108, "criticalC": 115 },
+  "voltage": {
+    "lowEngineOffV": 11.9,
+    "lowRunningV": 12.4,
+    "lowRunningForS": 120,
+    "highV": 15.2,
+    "highForS": 10
+  },
+  "highRpm": 6000,
+  "harshBrakeKmhPerS": 12,
+  "harshAccelKmhPerS": 10,
+  "fuels": {
+    "E20": { "label": "E20 (default)", "afr": 13.5, "densityGPerL": 755 },
+    "E10": { "label": "E10", "afr": 14.1, "densityGPerL": 750 },
+    "E0": { "label": "Pure petrol", "afr": 14.7, "densityGPerL": 745 }
+  },
+  "defaultFuel": "E20",
+  "coasting": { "minRpm": 1300, "minSpeedKmh": 20, "maxMapKpa": 30, "throttleMarginPct": 1.5 },
+  "trip": {
+    "startRpm": 400,
+    "startForS": 5,
+    "endEngineOffForS": 10,
+    "endLostForS": 180,
+    "maxGapS": 3,
+    "sampleEveryS": 1,
+    "flushEverySamples": 10
+  },
+  "gearbox": {
+    "gears": 6,
+    "$comment": "rpm per km/h in each gear. Rough starting guesses; the app learns the real ratios from drives.",
+    "initialRpmPerKmh": [118.6, 64.1, 42.2, 31.8, 26.1, 21.4],
+    "matchTolerance": 0.07,
+    "minSpeedKmh": 5
+  },
+  "shiftHint": {
+    "upAboveRpm": 2800,
+    "upBelowLoadPct": 40,
+    "downBelowRpm": 1400,
+    "downAboveLoadPct": 80
+  },
+  "calibration": { "minDistanceKm": 300 }
+}

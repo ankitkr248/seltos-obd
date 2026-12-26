@@ -1,0 +1,172 @@
+// App singletons and wiring: session -> live tracker -> storage -> React stores.
+import type { LogEntry } from '../elm/ElmClient';
+import type { SetupResult } from '../elm/init';
+import type { CompatibilityReport } from '../obd/compatibility';
+import { learnRatios } from '../obd/gear';
+import { ObdSession, type SessionStatus } from '../obd/session';
+import type { ScenarioId } from '../transport/simScenarios';
+import { SimulatorTransport } from '../transport/Simulator';
+import type { Transport } from '../transport/Transport';
+import { requestAdapterPort, WebSerialTransport } from '../transport/WebSerial';
+import { loadSettings, saveSettings, type Settings } from '../trip/settings';
+import { storage } from '../trip/storage';
+import { EMPTY_LIVE, LiveTracker, type LiveState } from './live';
+import { Store } from './store';
+
+export interface SessionView {
+  status: SessionStatus;
+  detail?: string;
+  transportName: string | null;
+  simulator: SimulatorTransport | null;
+  setup: SetupResult | null;
+  report: CompatibilityReport | null;
+  readingsPerSecond: number | null;
+  warnings: string[];
+  log: LogEntry[];
+}
+
+const LOG_LIMIT = 300;
+
+export const session = new ObdSession();
+
+export const settingsStore = new Store<Settings>(loadSettings());
+export function updateSettings(patch: Partial<Settings> | ((s: Settings) => Settings)): void {
+  settingsStore.set((prev) => (typeof patch === 'function' ? patch(prev) : { ...prev, ...patch }));
+  saveSettings(settingsStore.get());
+}
+
+export const sessionStore = new Store<SessionView>({
+  status: 'disconnected',
+  transportName: null,
+  simulator: null,
+  setup: null,
+  report: null,
+  readingsPerSecond: null,
+  warnings: [],
+  log: [],
+});
+
+export const liveStore = new Store<LiveState>(EMPTY_LIVE);
+
+/** Bumped whenever trips or faults are written, so lists can reload. */
+export const dataVersion = new Store(0);
+const bump = () => dataVersion.set((v) => v + 1);
+const warnStorage = (err: unknown) => console.warn('Storage failed', err);
+
+export const tracker = new LiveTracker(
+  settingsStore.get,
+  {
+    onTripStart: (t) => void storage.saveTrip(t).then(bump, warnStorage),
+    onSamples: (rows) => void storage.addSamples(rows).catch(warnStorage),
+    onTripEnd: (t, obs) => {
+      void storage.saveTrip(t).then(bump, warnStorage);
+      updateSettings((s) => {
+        const observations = [...s.gearObservations, ...obs].slice(-3000);
+        return {
+          ...s,
+          rawLitresTotal: s.rawLitresTotal + t.fuel_raw_l,
+          distanceTotalKm: s.distanceTotalKm + t.distance_km,
+          gearObservations: observations,
+          gearRatios: learnRatios(observations, s.gearRatios),
+        };
+      });
+    },
+    onAlert: (a, tripId) => void storage.addAlert({ ...a, trip_id: tripId }).then(bump, warnStorage),
+  },
+  (s) => liveStore.set(s),
+);
+
+session.on('status', (status, detail) => {
+  sessionStore.set((v) => ({ ...v, status, detail }));
+  if (status === 'live') tracker.setConnected(true);
+  if (status === 'recovering' || status === 'lost') tracker.setConnected(false);
+});
+session.on('reading', (r) => tracker.handleReading(r));
+session.on('stats', (s) => sessionStore.set((v) => ({ ...v, readingsPerSecond: Math.round(s.readingsPerSecond * 10) / 10 })));
+session.on('warning', (_kind, text) => sessionStore.set((v) => ({ ...v, warnings: [text, ...v.warnings.filter((w) => w !== text)].slice(0, 5) })));
+session.on('log', (e) => sessionStore.set((v) => ({ ...v, log: [...v.log.slice(-(LOG_LIMIT - 1)), e] })));
+
+async function connectWith(transport: Transport, simulator: SimulatorTransport | null): Promise<SetupResult> {
+  tracker.stop();
+  sessionStore.set((v) => ({ ...v, transportName: transport.name, simulator, setup: null, report: null, warnings: [], readingsPerSecond: null }));
+  const setup = await session.connect(transport);
+  sessionStore.set((v) => ({ ...v, setup }));
+  return setup;
+}
+
+export function connectSimulator(scenario: ScenarioId): Promise<SetupResult> {
+  const sim = new SimulatorTransport({ scenario, seed: Date.now() & 0xffff });
+  return connectWith(sim, sim);
+}
+
+/** Must run from a click: the browser shows its port picker. */
+export async function connectAdapter(): Promise<SetupResult> {
+  const port = await requestAdapterPort();
+  return connectWith(new WebSerialTransport(port), null);
+}
+
+let compatRun: Promise<CompatibilityReport> | null = null;
+
+/** Single-flight, so a double click (or React's dev double effects) runs the check once. */
+export function runCompatibility(progress: (step: string) => void): Promise<CompatibilityReport> {
+  compatRun ??= session
+    .runCompatibility(progress)
+    .then((report) => {
+      sessionStore.set((v) => ({ ...v, report }));
+      void storage.saveReport(report).catch(warnStorage);
+      return report;
+    })
+    .finally(() => {
+      compatRun = null;
+    });
+  return compatRun;
+}
+
+export function startLive(): void {
+  const report = session.report;
+  if (!report) throw new Error('Run the compatibility check first');
+  session.startLive();
+  tracker.start(report.mileageMethod);
+}
+
+export async function disconnect(): Promise<void> {
+  tracker.stop();
+  await session.disconnect();
+  sessionStore.set((v) => ({ ...v, simulator: null, transportName: null }));
+}
+
+// ---- Screen wake lock (browsers pause hidden tabs) ----
+
+interface WakeLockSentinelLike {
+  release(): Promise<void>;
+}
+let wakeLock: WakeLockSentinelLike | null = null;
+let wantWakeLock = false;
+
+async function acquireWakeLock(): Promise<void> {
+  const wl = (navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<WakeLockSentinelLike> } }).wakeLock;
+  if (!wl || wakeLock) return;
+  try {
+    wakeLock = await wl.request('screen');
+  } catch {
+    wakeLock = null;
+  }
+}
+
+export function keepScreenOn(on: boolean): void {
+  wantWakeLock = on;
+  if (on) void acquireWakeLock();
+  else {
+    void wakeLock?.release().catch(() => undefined);
+    wakeLock = null;
+  }
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && wantWakeLock) {
+      wakeLock = null;
+      void acquireWakeLock();
+    }
+  });
+}

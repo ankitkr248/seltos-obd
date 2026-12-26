@@ -1,0 +1,27 @@
+{
+  "$comment": "Service 01 readings used by both apps. A and B are the first and second data bytes after the mode and PID bytes. 'formula' is an id implemented identically in web/src/obd/decode.ts and the Android port. Values outside min..max are discarded as bad reads.",
+  "service01": [
+    { "pid": "0C", "key": "rpm", "name": "Engine speed", "unit": "rpm", "bytes": 2, "formula": "uint16_div4", "min": 0, "max": 16383.75, "refresh": "fast", "decimals": 0 },
+    { "pid": "0D", "key": "speed", "name": "Vehicle speed", "unit": "km/h", "bytes": 1, "formula": "uint8", "min": 0, "max": 255, "refresh": "fast", "decimals": 0 },
+    { "pid": "0B", "key": "map", "name": "Manifold pressure", "unit": "kPa", "bytes": 1, "formula": "uint8", "min": 0, "max": 255, "refresh": "fast", "decimals": 0 },
+    { "pid": "10", "key": "maf", "name": "Airflow (MAF)", "unit": "g/s", "bytes": 2, "formula": "uint16_div100", "min": 0, "max": 655.35, "refresh": "fast", "decimals": 2 },
+    { "pid": "11", "key": "throttle", "name": "Throttle", "unit": "%", "bytes": 1, "formula": "pct255", "min": 0, "max": 100, "refresh": "fast", "decimals": 1 },
+    { "pid": "04", "key": "load", "name": "Engine load", "unit": "%", "bytes": 1, "formula": "pct255", "min": 0, "max": 100, "refresh": "medium", "decimals": 1 },
+    { "pid": "5E", "key": "fuelRate", "name": "Fuel rate", "unit": "L/h", "bytes": 2, "formula": "uint16_div20", "min": 0, "max": 3276.75, "refresh": "fast", "decimals": 2 },
+    { "pid": "44", "key": "lambda", "name": "Commanded lambda", "unit": "", "bytes": 2, "formula": "lambda", "min": 0, "max": 2, "refresh": "medium", "decimals": 3 },
+    { "pid": "03", "key": "fuelStatus", "name": "Fuel system status", "unit": "", "bytes": 2, "formula": "fuel_system_status", "refresh": "medium" },
+    { "pid": "06", "key": "stft", "name": "Short fuel trim", "unit": "%", "bytes": 1, "formula": "fuel_trim", "min": -100, "max": 99.22, "refresh": "medium", "decimals": 2 },
+    { "pid": "07", "key": "ltft", "name": "Long fuel trim", "unit": "%", "bytes": 1, "formula": "fuel_trim", "min": -100, "max": 99.22, "refresh": "medium", "decimals": 2 },
+    { "pid": "05", "key": "coolant", "name": "Coolant", "unit": "°C", "bytes": 1, "formula": "uint8_minus40", "min": -40, "max": 215, "refresh": "slow", "decimals": 0 },
+    { "pid": "0F", "key": "iat", "name": "Intake air", "unit": "°C", "bytes": 1, "formula": "uint8_minus40", "min": -40, "max": 215, "refresh": "slow", "decimals": 0 },
+    { "pid": "46", "key": "ambient", "name": "Outside air", "unit": "°C", "bytes": 1, "formula": "uint8_minus40", "min": -40, "max": 215, "refresh": "slow", "decimals": 0 },
+    { "pid": "42", "key": "moduleVoltage", "name": "Control module voltage", "unit": "V", "bytes": 2, "formula": "uint16_div1000", "min": 0, "max": 65.535, "refresh": "slow", "decimals": 1 },
+    { "pid": "2F", "key": "fuelLevel", "name": "Fuel level", "unit": "%", "bytes": 1, "formula": "pct255", "min": 0, "max": 100, "refresh": "slow", "decimals": 0 },
+    { "pid": "33", "key": "baro", "name": "Barometric pressure", "unit": "kPa", "bytes": 1, "formula": "uint8", "min": 0, "max": 255, "refresh": "slow", "decimals": 0 },
+    { "pid": "1F", "key": "runTime", "name": "Run time since start", "unit": "s", "bytes": 2, "formula": "uint16", "min": 0, "max": 65535, "refresh": "slow", "decimals": 0 },
+    { "pid": "31", "key": "distanceSinceClear", "name": "Distance since codes cleared", "unit": "km", "bytes": 2, "formula": "uint16", "min": 0, "max": 65535, "refresh": "once", "decimals": 0 },
+    { "pid": "01", "key": "monitorStatus", "name": "Check-engine light, code count, readiness", "unit": "", "bytes": 4, "formula": "monitor_status", "refresh": "once" }
+  ],
+  "supportBlocks": ["00", "20", "40", "60", "80", "A0", "C0"],
+  "service22Fallback": { "rpm": "22F40C" }
+}
