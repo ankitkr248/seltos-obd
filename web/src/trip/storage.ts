@@ -1,4 +1,5 @@
 // IndexedDB storage, on this device only. Clearing browser data deletes it, so the UI offers CSV export.
+import type { SavedLogEntry } from '../app/diagnostics';
 import type { AlertType } from '../obd/alerts';
 import type { CompatibilityReport } from '../obd/compatibility';
 import type { FaultSnapshot } from '../obd/session';
@@ -30,7 +31,7 @@ export interface FaultRecord extends FaultSnapshot {
 }
 
 const DB_NAME = 'seltos-obd';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -42,18 +43,30 @@ function openDb(): Promise<IDBDatabase> {
       return;
     }
     const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
+    req.onupgradeneeded = (event) => {
       const db = req.result;
-      db.createObjectStore('trips', { keyPath: 'id' });
-      const samples = db.createObjectStore('samples', { autoIncrement: true });
-      samples.createIndex('trip_id', 'trip_id');
-      db.createObjectStore('faults', { keyPath: 'id', autoIncrement: true });
-      db.createObjectStore('refuels', { keyPath: 'id', autoIncrement: true });
-      const alerts = db.createObjectStore('alerts', { keyPath: 'id', autoIncrement: true });
-      alerts.createIndex('trip_id', 'trip_id');
-      db.createObjectStore('reports', { keyPath: 'id' });
+      if (event.oldVersion < 1) {
+        db.createObjectStore('trips', { keyPath: 'id' });
+        const samples = db.createObjectStore('samples', { autoIncrement: true });
+        samples.createIndex('trip_id', 'trip_id');
+        db.createObjectStore('faults', { keyPath: 'id', autoIncrement: true });
+        db.createObjectStore('refuels', { keyPath: 'id', autoIncrement: true });
+        const alerts = db.createObjectStore('alerts', { keyPath: 'id', autoIncrement: true });
+        alerts.createIndex('trip_id', 'trip_id');
+        db.createObjectStore('reports', { keyPath: 'id' });
+      }
+      // Version 2: the diagnostic log (app/logbook.ts). Keys go up in time order.
+      if (event.oldVersion < 2) db.createObjectStore('logs', { autoIncrement: true });
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      // A newer version of the app opened in another tab: let it upgrade, reopen on next use.
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      resolve(db);
+    };
     req.onerror = () => reject(req.error);
   });
   dbPromise.catch(() => {
@@ -158,7 +171,39 @@ export const storage = {
 
   saveReport: (r: CompatibilityReport) => put('reports', r),
   async latestReport(): Promise<CompatibilityReport | null> {
-    const all = await getAll<CompatibilityReport>('reports');
-    return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
+    return (await storage.listReports())[0] ?? null;
+  },
+  async listReports(): Promise<CompatibilityReport[]> {
+    return (await getAll<CompatibilityReport>('reports')).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
+  async addLogs(rows: SavedLogEntry[]): Promise<void> {
+    if (rows.length === 0) return;
+    const db = await openDb();
+    const tx = db.transaction('logs', 'readwrite');
+    const store = tx.objectStore('logs');
+    for (const r of rows) store.add(r);
+    await done(tx);
+  },
+  /** Oldest first. */
+  listLogs: () => getAll<SavedLogEntry>('logs'),
+  async countLogs(): Promise<number> {
+    const db = await openDb();
+    return result(db.transaction('logs').objectStore('logs').count());
+  },
+  /** Keeps the newest `keep` entries. */
+  async pruneLogs(keep: number): Promise<void> {
+    const db = await openDb();
+    const tx = db.transaction('logs', 'readwrite');
+    const store = tx.objectStore('logs');
+    const cursor = await result(store.openKeyCursor(null, 'prev'));
+    if (cursor && typeof cursor.key === 'number' && cursor.key > keep) store.delete(IDBKeyRange.upperBound(cursor.key - keep));
+    await done(tx);
+  },
+  async clearLogs(): Promise<void> {
+    const db = await openDb();
+    const tx = db.transaction('logs', 'readwrite');
+    tx.objectStore('logs').clear();
+    await done(tx);
   },
 };

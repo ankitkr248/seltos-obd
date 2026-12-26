@@ -4,6 +4,7 @@ import { useStore } from '../app/store';
 import { SCENARIOS, type ScenarioId } from '../transport/simScenarios';
 import { isSecureContextOk, isWebSerialSupported } from '../transport/WebSerial';
 import { Card } from './common';
+import { SaveLogs } from './SaveLogs';
 
 export function Connect(props: { onConnected: () => void }) {
   const view = useStore(sessionStore);
@@ -85,6 +86,8 @@ export function Connect(props: { onConnected: () => void }) {
           </div>
         </Card>
       )}
+
+      <SaveLogs />
 
       <details className="card">
         <summary>Adapter log ({view.log.length} lines)</summary>

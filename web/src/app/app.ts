@@ -11,6 +11,7 @@ import { requestAdapterPort, WebSerialTransport } from '../transport/WebSerial';
 import { loadSettings, saveSettings, type Settings } from '../trip/settings';
 import { storage } from '../trip/storage';
 import { EMPTY_LIVE, LiveTracker, type LiveState } from './live';
+import { record, recordError } from './logbook';
 import { Store } from './store';
 
 export interface SessionView {
@@ -51,7 +52,10 @@ export const liveStore = new Store<LiveState>(EMPTY_LIVE);
 /** Bumped whenever trips or faults are written, so lists can reload. */
 export const dataVersion = new Store(0);
 const bump = () => dataVersion.set((v) => v + 1);
-const warnStorage = (err: unknown) => console.warn('Storage failed', err);
+const warnStorage = (err: unknown) => {
+  console.warn('Storage failed', err);
+  recordError('storage', err);
+};
 
 export const tracker = new LiveTracker(
   settingsStore.get,
@@ -77,31 +81,52 @@ export const tracker = new LiveTracker(
 );
 
 session.on('status', (status, detail) => {
+  record('status', detail ? `${status}: ${detail}` : status);
   sessionStore.set((v) => ({ ...v, status, detail }));
   if (status === 'live') tracker.setConnected(true);
   if (status === 'recovering' || status === 'lost') tracker.setConnected(false);
 });
 session.on('reading', (r) => tracker.handleReading(r));
 session.on('stats', (s) => sessionStore.set((v) => ({ ...v, readingsPerSecond: Math.round(s.readingsPerSecond * 10) / 10 })));
+session.on('warning', (kind, text) => record('warn', `${kind}: ${text}`));
 session.on('warning', (_kind, text) => sessionStore.set((v) => ({ ...v, warnings: [text, ...v.warnings.filter((w) => w !== text)].slice(0, 5) })));
-session.on('log', (e) => sessionStore.set((v) => ({ ...v, log: [...v.log.slice(-(LOG_LIMIT - 1)), e] })));
+session.on('log', (e) => {
+  record(e.dir, e.text);
+  sessionStore.set((v) => ({ ...v, log: [...v.log.slice(-(LOG_LIMIT - 1)), e] }));
+});
 
 async function connectWith(transport: Transport, simulator: SimulatorTransport | null): Promise<SetupResult> {
   tracker.stop();
   sessionStore.set((v) => ({ ...v, transportName: transport.name, simulator, setup: null, report: null, warnings: [], readingsPerSecond: null }));
-  const setup = await session.connect(transport);
-  sessionStore.set((v) => ({ ...v, setup }));
-  return setup;
+  record('info', `connect: ${transport.name}`);
+  try {
+    const setup = await session.connect(transport);
+    record('info', `setup done: ${JSON.stringify(setup)}`);
+    sessionStore.set((v) => ({ ...v, setup }));
+    return setup;
+  } catch (err) {
+    recordError('connect', err);
+    throw err;
+  }
 }
 
 export function connectSimulator(scenario: ScenarioId): Promise<SetupResult> {
   const sim = new SimulatorTransport({ scenario, seed: Date.now() & 0xffff });
+  record('info', `simulator scenario: ${scenario}`);
   return connectWith(sim, sim);
 }
 
 /** Must run from a click: the browser shows its port picker. */
 export async function connectAdapter(): Promise<SetupResult> {
-  const port = await requestAdapterPort();
+  let port: SerialPort;
+  try {
+    port = await requestAdapterPort();
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'NotFoundError') record('info', 'port picker closed without a choice');
+    else recordError('port picker', err);
+    throw err;
+  }
+  record('info', `port chosen: ${JSON.stringify(port.getInfo())}`);
   return connectWith(new WebSerialTransport(port), null);
 }
 
@@ -112,9 +137,14 @@ export function runCompatibility(progress: (step: string) => void): Promise<Comp
   compatRun ??= session
     .runCompatibility(progress)
     .then((report) => {
+      record('info', `compatibility: ${report.result}, ${report.protocol.name}. ${report.reason}`);
       sessionStore.set((v) => ({ ...v, report }));
       void storage.saveReport(report).catch(warnStorage);
       return report;
+    })
+    .catch((err: unknown) => {
+      recordError('compatibility', err);
+      throw err;
     })
     .finally(() => {
       compatRun = null;
@@ -125,11 +155,13 @@ export function runCompatibility(progress: (step: string) => void): Promise<Comp
 export function startLive(): void {
   const report = session.report;
   if (!report) throw new Error('Run the compatibility check first');
+  record('info', `live start, mileage method ${report.mileageMethod}`);
   session.startLive();
   tracker.start(report.mileageMethod);
 }
 
 export async function disconnect(): Promise<void> {
+  record('info', 'disconnect pressed');
   tracker.stop();
   await session.disconnect();
   sessionStore.set((v) => ({ ...v, simulator: null, transportName: null }));

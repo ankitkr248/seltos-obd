@@ -26,6 +26,9 @@ npm run lint
   overheating, weak battery, fault P0301, lost connection, slow clone, unsupported car.
 - **Real adapter:** pair the ELM327 in Bluetooth settings first, then *Connect adapter* in Chrome or Edge.
   Web Serial needs `localhost` or HTTPS.
+- **Logs:** the app saves every adapter command and reply, status change and error on the device. Connect →
+  *Share logs & data* sends a readable log (`.txt`) and the data (`.json`: reports, faults, alerts, recent trips,
+  settings) through the phone's share sheet, or *Download files* saves them. VIN hidden, no GPS positions.
 - **On an Android phone:** USB debugging on, cable in, `adb reverse tcp:5173 tcp:5173`, then open
   `http://localhost:5173` in Chrome on the phone.
 
@@ -37,7 +40,7 @@ npm run lint
 | `elm/` | `ElmClient` (one command at a time, `>` prompt, timeouts), `init` (setup sequence), `parser`, `commands` (allow-list) |
 | `obd/` | `decode`, `dtc`, `queries`, `scheduler` (fast/medium/slow polling), `compatibility`, `session` (recovery), `gear`, `alerts` |
 | `trip/` | `fuel` (5E / MAF / speed-density, coasting, calibration), `tripRecorder`, `storage` (IndexedDB), `csv`, `settings` |
-| `app/` | Wiring between the session, live state, storage and React |
+| `app/` | Wiring between the session, live state, storage and React; `logbook` (saved log, export) and `diagnostics` |
 | `ui/` | Screens: Connect, Compatibility, Dashboard, Faults, Trips, Settings |
 
 Everything below `ui/` and `app/` is plain TypeScript with no browser UI, so the Android port can mirror it file by file.
